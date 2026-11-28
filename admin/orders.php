@@ -369,11 +369,14 @@ if( $order_exists ) {
 	$siblingOrderIds = $gCommerceOrderManager->getOrdersToAddress( $order->delivery, 39 ); // Crude hard code 
 	$gBitSmarty->assign( 'siblingOrderIds', $siblingOrderIds );
 	$combineOrderIdDefault = '';
+	$earliestSiblingId = '';
 	foreach( $siblingOrderIds as $sibOrderId ) {
-		if( $sibOrderId != $order->mOrdersId ) {
-			$combineOrderIdDefault = $sibOrderId;
-			break;
+		if( $earliestSiblingId === '' || (int)$sibOrderId < (int)$earliestSiblingId ) {
+			$earliestSiblingId = $sibOrderId;
 		}
+	}
+	if( $earliestSiblingId !== '' && (int)$earliestSiblingId != (int)$order->mOrdersId ) {
+		$combineOrderIdDefault = $earliestSiblingId;
 	}
 	$gBitSmarty->assign( 'combineOrderIdDefault', $combineOrderIdDefault );
 

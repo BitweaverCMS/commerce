@@ -419,6 +419,15 @@ or HTML.
 
 An owner-visible row with a `log_code` is a message the owner can read and a token another program can read later through `loadLog()`. This table does not email the owner.
 
+## Combine (`admin/orders.php`)
+
+The combine form posts `combine_order_id` as the destination. The order on
+screen is the source and is deleted after a successful merge. Prefill is the
+earliest same-address sibling (`orders_id` min from
+`CommerceOrderManager::getOrdersToAddress()`). When the order on screen is
+that earliest sibling, the field is left empty. Sibling links on the page
+are listed in `orders_id` order.
+
 ## Admin line-item options (`admin/orders.php`)
 
 Staff can add or delete snapshot rows in `com_orders_products_att`.

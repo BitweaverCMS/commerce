@@ -48,7 +48,9 @@
 - Order combine: both orders need `COMBINE_ORDERS_STATUS_ID` (falls back to
   `DEFAULT_ORDERS_STATUS_ID`), matching delivery address, and dependents that
   FK to `orders_id` (downloads, POD transfer/reorder rows) must move to the
-  destination before source `expunge()`.
+  destination before source `expunge()`. Prefill `combine_order_id` with the
+  earliest same-address sibling (`orders_id` min). Leave it empty when the
+  order on screen is that earliest order.
 - Checkout confirmation: do not compile `if ($smarty.session.shipping.date)`
   unless `shipping` is an array. PHP 8 `empty($string['key'])` is false;
   a bare `if ($string['key'])` is a TypeError. `quoteToHash()` returning
