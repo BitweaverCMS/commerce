@@ -74,7 +74,7 @@ class CommerceOrderManager extends BitSingleton {
 		}
 
 		if( !empty( $addressHash ) ) {
-			$sql = "SELECT orders_id FROM " . TABLE_ORDERS . " WHERE orders_status_id > 0 AND orders_status_id <= ? AND delivery_".implode( '=? AND delivery_', array_keys( $addressHash ) ).'=?';
+			$sql = "SELECT orders_id FROM " . TABLE_ORDERS . " WHERE orders_status_id > 0 AND orders_status_id <= ? AND delivery_".implode( '=? AND delivery_', array_keys( $addressHash ) ).'=? ORDER BY orders_id';
 			$ret = $this->mDb->getCol( $sql, $bindVars, -1, -1, -1 );
 		}
 
