@@ -477,3 +477,46 @@ form.status textarea {width:100%;height:9em;}
 	.customer-edit .purchase-option-add .form-control	{ width:100%; max-width:none; }
 	.customer-edit .purchase-option-add .purchase-option-submit	{ padding-top:0; }
 }
+
+/* Revenue matrix: YoY chips, projected cells, per-row cumulative chart */
+.revenue-matrix-controls	{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; margin-bottom:10px; }
+.revenue-matrix-controls .revenue-window	{ display:flex; align-items:center; gap:6px; margin:0; }
+.revenue-matrix-controls .revenue-window label	{ color:#777; font-weight:normal; margin:0; }
+.revenue-matrix-controls .revenue-window select	{ width:auto; }
+.revenue-matrix-table	{ font-variant-numeric:tabular-nums; }
+.revenue-matrix-table > tbody > tr > th, .revenue-matrix-table > tbody > tr > td	{ white-space:nowrap; }
+.revenue-matrix-table > thead > tr > th:first-child, .revenue-matrix-table > tbody > tr > th	{ position:sticky; left:0; z-index:1; background:#fff; }
+.revenue-matrix .revenue-rowhead	{ display:flex; align-items:center; gap:4px; }
+.revenue-matrix .revenue-chart-btn	{ color:#999; padding:0 3px; border:1px solid transparent; }
+.revenue-matrix .revenue-chart-btn:hover	{ color:#337ab7; border-color:#ddd; }
+.revenue-matrix .revenue-chart-btn[aria-expanded="true"]	{ color:#2e7d32; border-color:#2e7d32; }
+.revenue-matrix .revenue-next-growth	{ display:block; margin:4px 0 0; font-weight:normal; font-size:11px; color:#777; white-space:nowrap; }
+.revenue-matrix .revenue-next-growth label	{ font-weight:normal; margin:0; }
+.revenue-matrix .revenue-next-growth input[type=number]	{ width:4.5em; padding:0 3px; }
+.revenue-cell .revenue-rev span, .revenue-cell .revenue-ord span	{ display:inline-block; }
+.revenue-cell .revenue-rev span	{ background:#bfb; font-weight:bold; }
+.revenue-cell .revenue-ord span	{ background:#def; }
+.revenue-cell .revenue-avg	{ color:#777; }
+.revenue-cell .revenue-yoy	{ font-size:11px; font-weight:bold; }
+.revenue-cell .revenue-up	{ color:#2e7d32; }
+.revenue-cell .revenue-down	{ color:#b23b3b; }
+.revenue-cell.revenue-projected	{ font-style:italic; }
+.revenue-cell.revenue-projected .revenue-rev span	{ background:repeating-linear-gradient(135deg, #bfb 0 4px, #e4ffe4 4px 8px); }
+.revenue-cell.revenue-projected .revenue-ord span	{ background:repeating-linear-gradient(135deg, #def 0 4px, #f0f7ff 4px 8px); }
+.revenue-cell.revenue-partial	{ box-shadow:inset 2px 0 0 #2e7d32; }
+.revenue-cell .revenue-tag	{ display:inline-block; font-size:10px; font-style:normal; font-weight:bold; color:#2e7d32; border:1px solid currentColor; border-radius:2px; padding:0 3px; margin-bottom:2px; }
+.revenue-cell .revenue-sofar	{ color:#777; font-size:11px; font-style:normal; }
+.revenue-matrix-table > tbody > tr.revenue-chart[hidden]	{ display:none; }
+.revenue-matrix-table > tbody > tr.revenue-chart > th, .revenue-matrix-table > tbody > tr.revenue-chart > td	{ border-top:2px solid #2e7d32; border-bottom:2px solid #2e7d32; }
+.revenue-matrix-table > tbody > tr.revenue-chart > th	{ white-space:normal; width:9em; font-weight:normal; font-size:11.5px; line-height:1.35; color:#777; }
+.revenue-matrix-table > tbody > tr.revenue-chart > th strong	{ color:#333; }
+.revenue-matrix-table > tbody > tr.revenue-chart > td	{ padding:0; }
+.revenue-chart .revenue-total	{ display:block; font-size:17px; font-weight:bold; color:#333; }
+.revenue-chart .revenue-legend	{ display:flex; flex-wrap:wrap; gap:4px 18px; padding:6px 8px 0; position:sticky; left:10em; width:max-content; font-size:12px; }
+.revenue-chart .revenue-legend i	{ display:inline-block; width:18px; border-top:2px solid; vertical-align:middle; margin-right:6px; }
+.revenue-chart .revenue-legend b	{ margin-left:4px; }
+.revenue-chart svg.revenue-cum	{ display:block; }
+.revenue-cum text	{ fill:#777; font-size:10.5px; }
+.revenue-cum .revenue-grid	{ stroke:#e5e5e5; stroke-width:1; }
+.revenue-cum .revenue-today	{ stroke:#2e7d32; stroke-dasharray:3 3; opacity:.6; }
+.revenue-model	{ max-width:70em; }
