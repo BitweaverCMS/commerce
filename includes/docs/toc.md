@@ -6,6 +6,7 @@ One line per document. Open a file only when the task is that concern.
 - [dropship.md](dropship.md) — the drop ship page: typed / address book / file entry, the column mapping step, custom quantities per address, Finalize → confirmation page → Create Orders, batch quantity pricing, `active_cart`, and remaining gaps. Open for `/bookstore/dropship` or `/bookstore/dropship_confirmation`.
 - [address-import.md](address-import.md) — `address_import_lib.php`: CSV / XLSX / vCard reading, header aliases and the mapping step, row validation, address-book storage, country and zone lists, and the address book page with its import. Open for `/bookstore/address_book` or an address file that will not parse.
 - [product-order.md](product-order.md) — user-scoped center list order and `products_sort_order`. Open when a profile product grid is in the wrong order.
+- [revenue.md](revenue.md) — the revenue matrix for every interval: key layout, the `WW` week rule, YoY, the this-year and next-year forecast, and its request parameters. Open for `admin/revenue.php?display=matrix` or a revenue projection.
 - [taxes.md](taxes.md) — sales-tax report, filing cycle, recorded tax payments, and the report page layout. Open for a tax report or a tax payment.
 - [architecture.md](architecture.md) — initialization, components, and request flow. Open for how commerce starts.
 - [source-reference.md](source-reference.md) — files, classes, controllers, schema, and templates. Open to find a source file.
