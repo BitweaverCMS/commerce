@@ -182,7 +182,7 @@ if (isset($_REQUEST['manufacturers_id'])) {
 }
 
 // create the global product. products_id can be an array, such as in removing from cart
-if ( isset( $_REQUEST['products_id'] ) ) {
+if ( isset( $_REQUEST['products_id'] ) && ($_REQUEST['action'] ?? '') !== 'multiple_products_add_product' ) {
 	// clean products id to by signed 4 byte integer regardless of what kind of crap comes in
 	$_GET['products_id'] = $_REQUEST['products_id'] = (int)$_REQUEST['products_id'] & 0x1FFFFFFF;
 	if( !empty( $_POST['products_id'] ) ) {
