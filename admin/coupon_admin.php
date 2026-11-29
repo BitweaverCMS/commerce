@@ -80,11 +80,13 @@ case 'report':
 	}
 	BitBase::prepGetList( $_REQUEST );
 
+	$sortFields = array( 'ccrt.unique_id', 'ccrt.order_id', 'ccrt.redeem_ip', 'ccrt.redeem_date', 'cot.orders_value', 'coupon_value', 'co.order_total', 'uu.user_id', 'uu.login', 'uu.real_name', 'uu.email' );
 	$joinSql = '';
 	$selectSql = '';	
 	if( $gBitSystem->isPackageActive( 'stats' ) ) {
 		$joinSql .= " LEFT OUTER JOIN `".BIT_DB_PREFIX."stats_referer_users_map` srum ON (srum.`user_id`=uu.`user_id`) 
 					  LEFT OUTER JOIN `".BIT_DB_PREFIX."stats_referer_urls` sru ON (srum.`referer_url_id`=sru.`referer_url_id`)";
+		$sortFields[] = 'sru.referer_url';
 		$selectSql .= ", sru.`referer_url`";
 	}
 	$sql = "SELECT ccrt.`unique_id`, ccrt.`order_id`, ccrt.`redeem_ip`, ccrt.`redeem_date`, cot.`orders_value` AS `coupon_value`, co.`order_total`, uu.`user_id`, uu.`login`, uu.`real_name`, uu.`email` $selectSql
@@ -95,7 +97,7 @@ case 'report':
 				LEFT OUTER JOIN " . TABLE_ORDERS_TOTAL . " cot ON (ccrt.`order_id`=cot.`orders_id` AND cot.`class`='ot_coupon' AND UPPER(cot.`title`) LIKE '%'||UPPER(cc.`coupon_code`)||'%')
 				$joinSql
 			WHERE ccrt.`coupon_id` = ?
-			ORDER BY ".$gBitDb->convertSortmode( $_REQUEST['sort_mode'] );
+			ORDER BY ".$gBitDb->convertListSortMode( $_REQUEST['sort_mode'], $sortFields, 'redeem_date_desc' );
 	$bindVars = array( $_REQUEST['cid'] );
 
 	if( empty( $_REQUEST['page'] ) ) {

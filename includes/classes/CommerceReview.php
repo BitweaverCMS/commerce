@@ -70,7 +70,7 @@ class CommerceReview extends CommerceBase {
 		$pListHash['cant'] = 0;
 
 		if( empty ( $pListHash['sort_mode'] ) ) {
-			$pListHash['sort_mode'] = 'date_reviewed_desc';
+			$pListHash['sort_mode'] = 'reviews_source_asc';
 		}
 
 		BitBase::prepGetList( $pListHash );
@@ -79,13 +79,14 @@ class CommerceReview extends CommerceBase {
 			$whereSql = preg_replace('/^ AND /',' WHERE ', $whereSql);
 		}
 
-		$query = "SELECT $groupKey AS `hash_key`, COUNT(`reviews_id`) FROM " . TABLE_REVIEWS . " cr
+		$listOrder = $gCommerceSystem->mDb->convertListSortMode( $pListHash['sort_mode'], array( 'cr.reviews_source', 'review_count' ), 'reviews_source_asc' );
+		$query = "SELECT $groupKey AS `hash_key`, COUNT(`reviews_id`) AS `review_count` FROM " . TABLE_REVIEWS . " cr
 					LEFT JOIN " . TABLE_CUSTOMERS . " cc ON (cc.customers_id=cr.customers_id)
 					LEFT JOIN `users_users` uu ON (uu.user_id=cr.customers_id)
 					LEFT JOIN `com_orders` co ON (co.orders_id=cr.orders_id)
 				$whereSql GROUP BY $groupKey";
 				
-		if( ($rs = $gCommerceSystem->mDb->query( $query." ORDER BY ".$gCommerceSystem->mDb->convertSortmode( $pListHash['sort_mode'] ), $bindVars, $pListHash['max_records'], $pListHash['offset'], BIT_QUERY_CACHE_TIME )) && $rs->RecordCount() ) {
+		if( ($rs = $gCommerceSystem->mDb->query( $query." ORDER BY ".$listOrder, $bindVars, $pListHash['max_records'], $pListHash['offset'], BIT_QUERY_CACHE_TIME )) && $rs->RecordCount() ) {
 		}
 		return $ret;
 	}
@@ -120,13 +121,17 @@ class CommerceReview extends CommerceBase {
 			$whereSql = preg_replace('/^ AND /',' WHERE ', $whereSql);
 		}
 
+		$listOrder = $gCommerceSystem->mDb->convertListSortMode( $pListHash['sort_mode'], array(
+			'cr.date_reviewed', 'cr.reviews_id', 'cr.reviews_rating', 'cr.reviews_source',
+			'cr.products_id', 'cr.customers_id', 'cr.orders_id',
+		), 'date_reviewed_desc' );
 		$query = "SELECT `reviews_id` AS `hash_key`, * FROM " . TABLE_REVIEWS . " cr
 					LEFT JOIN " . TABLE_CUSTOMERS . " cc ON (cc.customers_id=cr.customers_id)
 					LEFT JOIN `users_users` uu ON (uu.user_id=cr.customers_id)
 					LEFT JOIN `com_orders` co ON (co.orders_id=cr.orders_id)
 				$whereSql ";
 				
-		if( ($rs = $gCommerceSystem->mDb->query( $query." ORDER BY ".$gCommerceSystem->mDb->convertSortmode( $pListHash['sort_mode'] ), $bindVars, $pListHash['max_records'], $pListHash['offset'], BIT_QUERY_CACHE_TIME )) && $rs->RecordCount() ) {
+		if( ($rs = $gCommerceSystem->mDb->query( $query." ORDER BY ".$listOrder, $bindVars, $pListHash['max_records'], $pListHash['offset'], BIT_QUERY_CACHE_TIME )) && $rs->RecordCount() ) {
 			while (!$rs->EOF) {
 				$ret[$rs->fields['reviews_id']] = $rs->fields;
 

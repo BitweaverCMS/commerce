@@ -359,6 +359,11 @@ class CommerceOrder extends CommerceOrderBase {
 			$whereSql =  preg_replace('/^ AND /',' WHERE ', $whereSql);
 		}
 
+		$listOrder = $gBitDb->convertListSortMode( $pListHash['sort_mode'], array(
+			'co.orders_id', 'co.date_purchased', 'co.orders_status_id', 'co.order_total',
+			'co.delivery_name', 'co.billing_name', 'uu.real_name', 'uu.email',
+			'os.orders_status_name', 'purchase_time',
+		), 'co.orders_id_desc' );
 		$query = "SELECT co.`orders_id` AS `hash_key`, ot.`text` AS `order_total`, co.*, uu.*, os.*, ".$gBitDb->SQLDate( 'Y-m-d H:i', 'co.`date_purchased`' )." AS `purchase_time` $selectSql
 					FROM " . TABLE_ORDERS . " co
 						INNER JOIN " . TABLE_ORDERS_STATUS . " os ON(co.`orders_status_id`=os.`orders_status_id`)
@@ -366,7 +371,7 @@ class CommerceOrder extends CommerceOrderBase {
 					$joinSql
 						LEFT JOIN " . TABLE_ORDERS_TOTAL . " ot on (co.`orders_id` = ot.`orders_id` AND `class` = 'ot_total')
 					$whereSql
-					ORDER BY ".$gBitDb->convertSortmode( $pListHash['sort_mode'] );
+					ORDER BY ".$listOrder;
 		if( $rs = $gBitDb->query( $query, $bindVars, $pListHash['max_records'] ) ) {
 			while( $row = $rs->fetchRow() ) {
 				$ret[$row['orders_id']] = $row;

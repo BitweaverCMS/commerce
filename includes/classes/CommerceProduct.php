@@ -1253,6 +1253,14 @@ If a special exist * 10+9
 		}
 	}
 
+	public static function getSortModeFields() {
+		return array(
+			'lc.created', 'lc.last_modified', 'lc.content_id', 'lc.title', 'p.products_id',
+			'p.products_sort_order', 'pd.products_name', 'p.products_price', 'p.products_model',
+			'p.products_type', 'p.products_status', 'p.products_ordered', 'p.products_date_added', 'uu.real_name', 'uu.login',
+		);
+	}
+
 	/** Bare / human default list sort (newest first). */
 	const LIST_HUMAN_SORT = 'created_desc';
 
@@ -1521,13 +1529,7 @@ If a special exist * 10+9
 //		$whereSql = preg_replace( '/^\sAND/', ' ', $whereSql );
 		$pListHash['total_records'] = 0;
 
-		// convertSortMode() on this class is LibertyContent's field check. It
-		// rewrites product-column modes, including an array, to last_modified_desc.
-		if( is_array( $pListHash['sort_mode'] ) ) {
-			$orderSql = $this->mDb->convertSortmode( $pListHash['sort_mode'] );
-		} else {
-			$orderSql = $this->convertSortMode( $pListHash['sort_mode'] );
-		}
+		$orderSql = $this->convertSortMode( $pListHash['sort_mode'], 'last_modified_desc' );
 		$query = "SELECT p.`products_id` AS `hash_key`, pd.*, p.*, pd.`products_name`, lc.`created`, lc.`content_status_id`, uu.`user_id`, uu.`real_name`, uu.`login`, pt.* $selectSql
 					FROM " . TABLE_PRODUCTS . " p
 				 	INNER JOIN `".BIT_DB_PREFIX."liberty_content` lc ON(p.`content_id`=lc.`content_id` )
