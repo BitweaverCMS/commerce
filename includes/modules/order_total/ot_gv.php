@@ -133,33 +133,32 @@ class ot_gv extends CommercePluginOrderTotalBase {
 	}
 
 	function update_credit_account( $pOpid ) {
-		if (preg_match('/^GIFT/', addslashes($this->mOrder->contents[$pOpid]['model']))) {
-			$customerId = $this->mOrder->customer['id'];
-			$gv_order_amount = ($this->mOrder->contents[$pOpid]['final_price'] * $this->mOrder->contents[$pOpid]['quantity']);
-			if ($this->credit_tax=='true') {
-				$gv_order_amount = $gv_order_amount * (100 + $this->mOrder->contents[$pOpid]['tax']) / 100;
+		$item = $this->mOrder->contents[$pOpid];
+		if( strncmp( (string)($item['model'] ?? ''), 'GIFT', 4 ) !== 0 ) {
+			return;
+		}
+		$customerId = $this->mOrder->customer['customers_id'] ?? $this->mOrder->customer['id'] ?? NULL;
+		$quantity = $item['products_quantity'] ?? $item['quantity'] ?? NULL;
+		if( !filter_var( $customerId, FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) )
+			|| !filter_var( $quantity, FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) ) ) {
+			throw new UnexpectedValueException( 'Gift voucher purchase requires a customer and a positive quantity.' );
+		}
+		if( MODULE_ORDER_TOTAL_GV_QUEUE == 'false' ) {
+			$amount = $item['final_price'] * $quantity;
+			if( $this->credit_tax == 'true' ) {
+				$amount *= (100 + $item['tax']) / 100;
 			}
-			$gv_order_amount = $gv_order_amount * 100 / 100;
-			if (MODULE_ORDER_TOTAL_GV_QUEUE == 'false') {
-				// GV_QUEUE is false so release amount to account immediately
-				$gvBalance = $this->getGvBalance( $customerId );
-				$customer_gv = false;
-				$total_gv_amount = 0;
-				if ($gvBalance) {
-					$total_gv_amount = $gvBalance;
-					$customer_gv = true;
-				}
-				$total_gv_amount = $total_gv_amount + $gv_order_amount;
-				if ($customer_gv) {
-					$this->mDb->query("UPDATE " . TABLE_COUPON_GV_CUSTOMER . " SET `amount` = ?	WHERE `customer_id` = ?", array( $total_gv_amount, $customerId ) );
-				} else {
-					$this->mDb->query("INSERT INTO " . TABLE_COUPON_GV_CUSTOMER . " (`customer_id`, `amount`) VALUES (?,?)", array( $customerId, $total_gv_amount ) );
-				}
+			// createAddProducts holds the order transaction. Serialize first
+			// deposits too, when there is no balance row to lock yet.
+			$this->mDb->getOne( "SELECT customers_id FROM ".TABLE_CUSTOMERS." WHERE customers_id=? FOR UPDATE", array( $customerId ) );
+			if( $this->mDb->getOne( "SELECT COUNT(*) FROM ".TABLE_COUPON_GV_CUSTOMER." WHERE customer_id=?", array( $customerId ) ) ) {
+				$this->mDb->query( "UPDATE ".TABLE_COUPON_GV_CUSTOMER." SET amount=amount+? WHERE customer_id=?", array( $amount, $customerId ) );
 			} else {
-				for( $j = 0; $j < $this->mOrder->contents[$pOpid]['quantity']; $j++ ) {
-					// GV_QUEUE is true - so queue the gv for release by store owner
-					$this->mDb->query("INSERT INTO " . TABLE_COUPON_GV_QUEUE . " (`customer_id`, `order_id`, `amount`, `date_created`, `ipaddr`) VALUES ( ?, ?, ?, NOW(), ? )", array( $customerId, $this->mOrder->mOrdersId, $this->mOrder->contents[$pOpid]['final_price'], $_SERVER['REMOTE_ADDR'] ) );
-				}
+				$this->mDb->query( "INSERT INTO ".TABLE_COUPON_GV_CUSTOMER." (customer_id, amount) VALUES (?,?)", array( $customerId, $amount ) );
+			}
+		} else {
+			for( $j = 0; $j < $quantity; $j++ ) {
+				$this->mDb->query( "INSERT INTO ".TABLE_COUPON_GV_QUEUE." (customer_id, order_id, amount, date_created, ipaddr) VALUES (?, ?, ?, NOW(), ?)", array( $customerId, $this->mOrder->mOrdersId, $item['final_price'], $_SERVER['REMOTE_ADDR'] ) );
 			}
 		}
 	}
