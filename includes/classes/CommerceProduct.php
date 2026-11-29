@@ -1979,6 +1979,33 @@ If a special exist * 10+9
 	}
 
 
+	// Resolve form selections to catalogue value IDs before estimating weight and price.
+	public function getEstimateAttributes( $pSelections ) {
+		if( !is_array( $pSelections ) ) {
+			return FALSE;
+		}
+		$attributes = array();
+		foreach( $pSelections as $optionId => $selection ) {
+			if( !ctype_digit( (string)$optionId ) || $optionId <= 0 ) {
+				return FALSE;
+			}
+			if( $selection === '' ) {
+				continue;
+			}
+			// Checkboxes and text fields use id[option][value]. Their labels and
+			// free text are never attribute records or weights.
+			$valueIds = is_array( $selection ) ? array_keys( $selection ) : array( $selection );
+			foreach( $valueIds as $valueId ) {
+				if( !ctype_digit( (string)$valueId ) || (is_array( $selection ) && !is_scalar( $selection[$valueId] )) || !$this->getOptionValue( $optionId, $valueId ) ) {
+					return FALSE;
+				}
+				$key = is_array( $selection ) ? $optionId.'='.$valueId : $optionId;
+				$attributes[$key] = (int)$valueId;
+			}
+		}
+		return $attributes;
+	}
+
 	function getOptionValue( $pOptionId, $pValueId ) {
 		$ret = array();
 		$this->loadAttributes();

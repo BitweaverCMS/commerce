@@ -440,7 +440,7 @@ class CommerceShoppingCart extends CommerceOrderBase {
 					$productsTotal = zen_add_tax( (($purchasePrice * $qty) + $onetimeCharges), $products_tax);
 
 					// shipping adjustments
-					if (($product->getField('product_is_always_free_ship') == 1) || $product->isVirtual( $this->contents[$cartItemKey] ) || (preg_match('/^GIFT/', addslashes($product->getField('products_model'))))) {
+					if (($product->getField('product_is_always_free_ship') == 1) || $product->isVirtual( $this->contents[$cartItemKey] ) || (preg_match( '/^GIFT/', (string)$product->getField( 'products_model', '' ) ))) {
 						$this->free_shipping_item += $qty;
 						$this->free_shipping_price += $productsTotal;
 						$this->free_shipping_weight += $productWeight;
