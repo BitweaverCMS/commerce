@@ -75,6 +75,11 @@
   option selections against the product catalogue before pricing. Checkbox and
   text inputs use the nested value ID, and quantity-only requests have no options.
   Save a custom destination only after looking up a single country.
+- Commerce startup loads currencies before constructing the customer. Restoring a
+  basket can remove stale rows and immediately reprice the remaining products.
+- The add-to-cart form resolves each option against the product’s loaded catalogue,
+  including bindings supplied by print product subclasses. Text and file fields
+  carry their content separately from the integer option value ID.
 
 ## Schema changes
 

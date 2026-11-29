@@ -182,64 +182,61 @@ if (isset($_REQUEST['action'])) {
 		// customer adds a product FROM the products page
 		case 'add_product' :
 			if( $productsId = BitBase::getIdParameter( $_REQUEST, 'products_id' ) ) {
-				// verify attributes and quantity first
-				$the_list = '';
-				if (isset($_REQUEST['id'])) {
-					foreach ($_REQUEST['id'] as $key => $value) {
-						if( is_array( $value ) ) {
-							$value = current( $value );
-						}
-						$check = zen_get_attributes_valid($productsId, $key, $value);
-						if ($check == false) {
-							$the_list .= '<div class="alert alert-danger">' . TEXT_ERROR_OPTION_FOR . TEXT_INVALID_SELECTION_LABELED . ' : ' . $key .' = '. $value . '</div>';
-						}
-					}
+				$selections = $_REQUEST['id'] ?? array();
+				$cartAttributes = $gBitProduct->isValid() ? $gBitProduct->getCartAttributes( $selections ) : FALSE;
+				if( $cartAttributes === FALSE ) {
+					http_response_code( 400 );
+					exit( tra( 'Invalid product option.' ) );
 				}
-
-				if ($the_list != '') {
-					$messageStack->add('header', ERROR_CORRECTIONS_HEADING . $the_list, 'error');
-				} else {
-					// process normally
-
-					// iii 030813 added: File uploading: save uploaded files with unique file names
-					$cartAttributes = !empty( $_REQUEST['id'] ) ? $_REQUEST['id'] : 0;
-					if( !empty( $_REQUEST['number_of_uploads'] ) ) {
-						require_once(DIR_FS_CLASSES . 'upload.php');
-						for ($i = 1, $n = $_REQUEST['number_of_uploads']; $i <= $n; $i++) {
-							if (zen_not_null($_FILES['id']['tmp_name'][TEXT_PREFIX . $_REQUEST[UPLOAD_PREFIX . $i]]) and ($_FILES['id']['tmp_name'][TEXT_PREFIX . $_REQUEST[UPLOAD_PREFIX . $i]] != 'none')) {
-								$products_options_file = new upload('id');
-								$products_options_file->set_destination(DIR_FS_UPLOADS);
-								if ($products_options_file->parse(TEXT_PREFIX . $_REQUEST[UPLOAD_PREFIX . $i])) {
-									$products_image_extention = substr($products_options_file->filename, strrpos($products_options_file->filename, '.'));
-									if ($_SESSION['customer_id']) {
-										$gBitDb->Execute("insert into " . TABLE_FILES_UPLOADED . " (sesskey, customers_id, files_uploaded_name) values('" . session_id() . "', '" . $_SESSION['customer_id'] . "', '" . zen_db_input($products_options_file->filename) . "')");
-									} else {
-										$gBitDb->Execute("insert into " . TABLE_FILES_UPLOADED . " (sesskey, files_uploaded_name) values('" . session_id() . "', '" . zen_db_input($products_options_file->filename) . "')");
-									}
-									$insert_id = zen_db_insert_id( TABLE_FILES_UPLOADED, 'files_uploaded_id' );
-									$cartAttributes[TEXT_PREFIX . $_REQUEST[UPLOAD_PREFIX . $i]] = $insert_id . ". " . $products_options_file->filename;
-									$products_options_file->set_filename("$insert_id" . $products_image_extention);
-									if (!($products_options_file->save())) {
-										break 2;
-									}
+				if( !empty( $_REQUEST['number_of_uploads'] ) ) {
+					$gBitProduct->loadAttributes();
+					$uploadCount = filter_var( $_REQUEST['number_of_uploads'], FILTER_VALIDATE_INT );
+					if( !$uploadCount || $uploadCount < 0 || $uploadCount > count( $gBitProduct->mOptions ) ) {
+						http_response_code( 400 );
+						exit( tra( 'Invalid product option.' ) );
+					}
+					for( $i = 1; $i <= $uploadCount; $i++ ) {
+						$optionId = $_REQUEST[UPLOAD_PREFIX . $i] ?? NULL;
+						if( !(is_int( $optionId ) || is_string( $optionId )) || ($gBitProduct->mOptions[$optionId]['products_options_type'] ?? NULL) != PRODUCTS_OPTIONS_TYPE_FILE ) {
+							http_response_code( 400 );
+							exit( tra( 'Invalid product option.' ) );
+						}
+						$fileKey = TEXT_PREFIX . $optionId;
+						$tempName = $_FILES['id']['tmp_name'][$fileKey] ?? '';
+						if( is_string( $tempName ) && $tempName !== '' && $tempName !== 'none' ) {
+							require_once(DIR_FS_CLASSES . 'upload.php');
+							$products_options_file = new upload('id');
+							$products_options_file->set_destination(DIR_FS_UPLOADS);
+							if ($products_options_file->parse($fileKey)) {
+								$products_image_extention = substr($products_options_file->filename, strrpos($products_options_file->filename, '.'));
+								if ($_SESSION['customer_id']) {
+									$gBitDb->Execute("insert into " . TABLE_FILES_UPLOADED . " (sesskey, customers_id, files_uploaded_name) values('" . session_id() . "', '" . $_SESSION['customer_id'] . "', '" . zen_db_input($products_options_file->filename) . "')");
 								} else {
+									$gBitDb->Execute("insert into " . TABLE_FILES_UPLOADED . " (sesskey, files_uploaded_name) values('" . session_id() . "', '" . zen_db_input($products_options_file->filename) . "')");
+								}
+								$insert_id = zen_db_insert_id( TABLE_FILES_UPLOADED, 'files_uploaded_id' );
+								$selections[$fileKey] = $insert_id . ". " . $products_options_file->filename;
+								$products_options_file->set_filename("$insert_id" . $products_image_extention);
+								if (!($products_options_file->save())) {
 									break 2;
 								}
-							} else { // No file uploaded -- use previous value
-								$cartAttributes[TEXT_PREFIX . $_REQUEST[UPLOAD_PREFIX . $i]] = $_REQUEST[TEXT_PREFIX . UPLOAD_PREFIX . $i];
+							} else {
+								break 2;
 							}
+						} else { // No file uploaded -- use previous value
+							$selections[$fileKey] = $_REQUEST[TEXT_PREFIX . UPLOAD_PREFIX . $i] ?? '';
 						}
 					}
-					$gBitCustomer->mCart->addToCart( $productsId, BitBase::getParameter( $_REQUEST, 'cart_quantity', 1 ), $cartAttributes );
+					$cartAttributes = $gBitProduct->getCartAttributes( $selections );
+					if( $cartAttributes === FALSE ) {
+						http_response_code( 400 );
+						exit( tra( 'Invalid product option.' ) );
+					}
 				}
+				$gBitCustomer->mCart->addToCart( $productsId, BitBase::getParameter( $_REQUEST, 'cart_quantity', 1 ), $cartAttributes ?: 0 );
 			}
 
-			if( empty( $the_list ) ) {
-				// no errors
-				zen_redirect(zen_href_link($goto));
-			} else {
-				// errors - display popup message
-			}
+			zen_redirect(zen_href_link($goto));
 			break;
 		case 'reorder_order' :
 			if( $ordersId = BitBase::getIdParameter( $_REQUEST, 'orders_id' ) ) {

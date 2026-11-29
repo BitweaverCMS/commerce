@@ -113,6 +113,12 @@ if( !empty( $_SESSION['customer_id'] ) && !$gBitUser->isRegistered() ) {
 	$customerId = NULL;
 }
 
+// Loading a customer restores the cart and prices its products in the active currency.
+require_once(DIR_FS_CLASSES . 'currencies.php');
+global $currencies;
+$currencies = new currencies();
+$gBitSmarty->assign( 'gCommerceCurrencies', $currencies );
+
 global $gBitCustomer, $gCommerceCart;
 $gBitCustomer = new CommerceCustomer( $customerId );
 $gBitCustomer->load();
@@ -124,12 +130,6 @@ require(BITCOMMERCE_PKG_INCLUDE_PATH.'functions/functions_lookups.php');
 if( !isset( $_SESSION['cc_id'] ) ) {
 	$_SESSION['cc_id'] = NULL;
 }
-
-// include currencies class and create an instance
-require_once(DIR_FS_CLASSES . 'currencies.php');
-global $currencies;
-$currencies = new currencies();
-$gBitSmarty->assign( 'gCommerceCurrencies', $currencies );
 
 require_once(DIR_FS_CLASSES . 'category_tree.php');
 
