@@ -293,7 +293,7 @@ class UpsOAuthApi extends CommerceBase
 	//						'City' => (!empty($pShipHash['origin']['city'])) ? $pShipHash['origin']['city'] : '',
 							'StateProvinceCode' => $shipZoneCode,
 							'PostalCode' => $shipPostalCode,
-							'CountryCode' => $pShipHash['origin']['countries_iso_code_2'],
+							'CountryCode' => BitBase::getParameter( $pShipHash['origin'], 'countries_iso_code_2' ),
 						],
 					],
 					// -----
@@ -306,7 +306,7 @@ class UpsOAuthApi extends CommerceBase
 	//						'City' => (!empty($pShipHash['origin']['city'])) ? $pShipHash['origin']['city'] : '',
 							'StateProvinceCode' => $shipZoneCode,
 							'PostalCode' => $shipPostalCode,
-							'CountryCode' => $pShipHash['origin']['countries_iso_code_2'],
+							'CountryCode' => BitBase::getParameter( $pShipHash['origin'], 'countries_iso_code_2' ),
 						]
 					],
 					'ShipTo' => [
@@ -314,7 +314,7 @@ class UpsOAuthApi extends CommerceBase
 							'City' => (!empty($pShipHash['destination']['city'])) ? $pShipHash['destination']['city'] : '',
 							'StateProvinceCode' => zen_get_zone_code((int)($pShipHash['destination']['countries_id'] ?? 0), (int)($pShipHash['destination']['zone_id'] ?? 0), ''),
 							'PostalCode' => (!empty($pShipHash['destination']['postcode'])) ? $pShipHash['destination']['postcode'] : '',
-							'CountryCode' => $pShipHash['destination']['countries_iso_code_2'],
+							'CountryCode' => BitBase::getParameter( $pShipHash['destination'], 'countries_iso_code_2' ),
 						]
 					],
 				   'DeliveryTimeInformation' => [
