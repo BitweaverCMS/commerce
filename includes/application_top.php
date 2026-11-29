@@ -261,9 +261,20 @@ if (isset($_REQUEST['action'])) {
 			break;
 
 		case 'multiple_products_add_product':
-			foreach ($_REQUEST['products_id'] as $key => $qty) {
-				if( !zen_has_product_attributes( $_REQUEST['products_id'] ) ) {
-					$gBitCustomer->mCart->addToCart($prodId, $qty );
+			$quantities = $_POST['products_id'] ?? NULL;
+			if( !is_array( $quantities ) ) {
+				http_response_code( 400 );
+				exit( tra( 'Invalid product quantities.' ) );
+			}
+			foreach( $quantities as $productsId => $qty ) {
+				if( !ctype_digit( (string)$productsId ) || !BitBase::verifyId( $productsId ) || ($qty !== '' && (!is_numeric( $qty ) || $qty < 0 || $qty > MAX_CART_QUANTITY)) ) {
+					http_response_code( 400 );
+					exit( tra( 'Invalid product quantities.' ) );
+				}
+			}
+			foreach( $quantities as $productsId => $qty ) {
+				if( $qty !== '' && $qty > 0 && !zen_has_product_attributes( $productsId ) ) {
+					$gBitCustomer->mCart->addToCart( $productsId, $qty );
 				}
 			}
 			zen_redirect(zen_href_link($goto, zen_get_all_get_params($parameters)));
