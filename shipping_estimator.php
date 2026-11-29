@@ -9,10 +9,6 @@
 // +----------------------------------------------------------------------+
 
 require_once( '../kernel/includes/setup_inc.php' );
-if( !empty( $_REQUEST['address_id'] ) ) {
-	$_SESSION['sendto'] = $_REQUEST['address_id'];
-}
-
 require_once( BITCOMMERCE_PKG_INCLUDE_PATH.'bitcommerce_start_inc.php' );
 require_once( BITCOMMERCE_PKG_INCLUDE_PATH.'bitcommerce_start_user_inc.php' );
 require_once( BITCOMMERCE_PKG_CLASS_PATH.'CommerceShoppingCart.php' );
@@ -24,23 +20,34 @@ if( $gBitUser->isRegistered() &&  $addresses = $gBitCustomer->getAddresses() ) {
 	$gBitSmarty->assignByRef( 'addresses', $addresses );
 }
 
-// Explicit country requested takes priority, even if registered.
-if( (isset( $_REQUEST['address_id'] ) && $_REQUEST['address_id'] == 'custom' || empty( $_REQUEST['address_id'] ) ) && (!empty( $_REQUEST['country_id'] ) || !$gBitUser->isRegistered()) ) {
-	if( isset( $_REQUEST['address_id'] ) && $_REQUEST['address_id'] == 'custom' ) {
-		$_SESSION['sendto'] = 'custom';
+$addressId = $_REQUEST['address_id'] ?? '';
+if( $addressId !== '' && $addressId !== 'custom' ) {
+	if( !is_scalar( $addressId ) || !ctype_digit( (string)$addressId ) || empty( $addresses ) || !in_array( $addressId, array_column( $addresses, 'address_book_id' ) ) ) {
+		http_response_code( 400 );
+		exit( tra( 'Invalid shipping address.' ) );
 	}
-	if( !empty( $_REQUEST['country_id'] ) ) {
-		if( !empty( $_SESSION['cart_country_id'] ) && $_SESSION['cart_country_id'] != $_REQUEST['country_id'] ) {
+	$_SESSION['sendto'] = (int)$addressId;
+}
+
+// Explicit country requested takes priority, even if registered.
+if( ($addressId === 'custom' || $addressId === '') && (!empty( $_REQUEST['country_id'] ) || !$gBitUser->isRegistered()) ) {
+	$countryId = $_REQUEST['country_id'] ?? ($_SESSION['cart_country_id'] ?? STORE_COUNTRY);
+	$countryInfo = is_scalar( $countryId ) && !empty( $countryId ) ? zen_get_countries( $countryId ) : array();
+	if( empty( $countryInfo['countries_iso_code_2'] ) ) {
+		if( isset( $_REQUEST['country_id'] ) ) {
+			http_response_code( 400 );
+			exit( tra( 'Invalid shipping country.' ) );
+		}
+		// Recover an invalid destination left in an older session.
+		$countryInfo = zen_get_countries( STORE_COUNTRY );
+	}
+
+	if( !empty( $countryInfo['countries_iso_code_2'] ) ) {
+		if( !empty( $_SESSION['cart_country_id'] ) && $_SESSION['cart_country_id'] != $countryInfo['countries_id'] ) {
 			$_SESSION['cart_zip_code'] = NULL;
 			$_REQUEST['zip_code'] = NULL;
 		}
-		$_SESSION['cart_country_id'] = $_REQUEST['country_id'];
-	} elseif( empty( $_SESSION['cart_country_id'] ) ) {
-		$_SESSION['cart_country_id'] = STORE_COUNTRY;
-	}
-
-	// user not logged in, country is selected
-	if( $countryInfo = zen_get_countries($_SESSION['cart_country_id']) ) {
+		$_SESSION['cart_country_id'] = $countryInfo['countries_id'];
 		$shoppingCart->delivery = array(	
 									'countries_id' => $countryInfo['countries_id'], 
 									'title' => $countryInfo['countries_name'], 
@@ -70,7 +77,7 @@ if( (isset( $_REQUEST['address_id'] ) && $_REQUEST['address_id'] == 'custom' || 
 		$shoppingCart->delivery['zone_id'] = (int)$_SESSION['cart_zone_id'];
 	}
 
-} elseif( !empty( $addresses ) && (empty( $_REQUEST['address_id'] ) || $_REQUEST['address_id'] != 'custom') ) {
+} elseif( !empty( $addresses ) && $addressId !== 'custom' ) {
 	if( empty( $_SESSION['sendto'] ) && !empty( $addresses ) ) {
 		// no selected address yet, snag the first one
 		reset( $addresses );
@@ -81,6 +88,9 @@ if( (isset( $_REQUEST['address_id'] ) && $_REQUEST['address_id'] == 'custom' || 
 
 }
 
+if( $addressId === 'custom' ) {
+	$_SESSION['sendto'] = 'custom';
+}
 $delivery = $shoppingCart->getDelivery();
 $gBitSmarty->assign( 'countryMenu', zen_get_country_list( 'country_id', BitBase::getParameter( $delivery, 'countries_id', STORE_COUNTRY ), 'onChange="updateShippingQuote(this.form);"' ) );
 
@@ -131,10 +141,19 @@ if($gBitCustomer->mCart->get_content_type() == 'virtual') {
 } else {
 	require_once( BITCOMMERCE_PKG_CLASS_PATH.'CommerceShipping.php');
 	// weight and count needed for shipping !
-	if( $gBitProduct->isValid() && !empty( $_REQUEST['cart_quantity'] ) ) {
-		$attributes = $_REQUEST['id'] ?? array();
-		$weight = $gBitProduct->getWeight( $_REQUEST['cart_quantity'], $attributes );
-		$shoppingCart->subtotal = $gBitProduct->getPurchasePrice( $_REQUEST['cart_quantity'], $attributes );
+	if( $gBitProduct->isValid() && isset( $_REQUEST['cart_quantity'] ) && $_REQUEST['cart_quantity'] !== '' ) {
+		$quantity = $_REQUEST['cart_quantity'];
+		if( !is_numeric( $quantity ) || $quantity <= 0 || $quantity > MAX_CART_QUANTITY ) {
+			http_response_code( 400 );
+			exit( tra( 'Invalid shipping quantity.' ) );
+		}
+		$attributes = $gBitProduct->getEstimateAttributes( $_REQUEST['id'] ?? array() );
+		if( $attributes === FALSE ) {
+			http_response_code( 400 );
+			exit( tra( 'Invalid product option.' ) );
+		}
+		$weight = $gBitProduct->getWeight( $quantity, $attributes );
+		$shoppingCart->subtotal = $gBitProduct->getPurchasePrice( $quantity, $attributes );
 	} elseif( $gBitCustomer->mCart->count_contents() > 0 ) {
 		$weight = $gBitCustomer->mCart->show_weight();
 	} else {
