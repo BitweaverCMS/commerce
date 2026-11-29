@@ -2008,6 +2008,61 @@ If a special exist * 10+9
 		return $attributes;
 	}
 
+	// Return selections in the shape addToCart stores. Only catalogue IDs may enter its integer columns.
+	public function getCartAttributes( $pSelections ) {
+		if( !is_array( $pSelections ) ) {
+			return FALSE;
+		}
+		$attributes = array();
+		if( $pSelections ) {
+			$this->loadAttributes();
+		}
+		foreach( $pSelections as $optionId => $selection ) {
+			// Legacy text and file fields put the option ID in the field name.
+			$legacyText = is_string( $optionId ) && str_starts_with( $optionId, TEXT_PREFIX );
+			if( $legacyText ) {
+				$optionId = substr( $optionId, strlen( TEXT_PREFIX ) );
+			}
+			if( empty( $this->mOptions[$optionId]['values'] ) || isset( $attributes[$optionId] ) ) {
+				return FALSE;
+			}
+			$option = $this->mOptions[$optionId];
+			$type = $option['products_options_type'] ?? NULL;
+			$isText = $type == PRODUCTS_OPTIONS_TYPE_TEXT || $type == PRODUCTS_OPTIONS_TYPE_FILE;
+			if( $legacyText ) {
+				if( !$isText || (!isset( $option['values'][0] ) && count( $option['values'] ) != 1) ) {
+					return FALSE;
+				}
+				$valueId = isset( $option['values'][0] ) ? 0 : array_key_first( $option['values'] );
+				$selection = array( $valueId => $selection );
+			} elseif( $selection === '' && empty( $option['products_options_required'] ) ) {
+				continue;
+			}
+			if( is_array( $selection ) ) {
+				foreach( $selection as $valueId => $input ) {
+					$value = $option['values'][$valueId] ?? NULL;
+					if( !$value || !empty( $value['attributes_display_only'] ) || !(is_string( $input ) || is_int( $input )) ) {
+						return FALSE;
+					}
+					if( $isText ) {
+						if( !empty( $value['attributes_required'] ) && trim( (string)$input ) === '' ) {
+							return FALSE;
+						}
+					} elseif( (string)$input !== (string)$valueId || $type != PRODUCTS_OPTIONS_TYPE_CHECKBOX ) {
+						return FALSE;
+					}
+					$attributes[$optionId][$valueId] = $input;
+				}
+			} else {
+				if( $isText || !(is_string( $selection ) || is_int( $selection )) || empty( $option['values'][$selection] ) || !empty( $option['values'][$selection]['attributes_display_only'] ) ) {
+					return FALSE;
+				}
+				$attributes[$optionId] = $selection;
+			}
+		}
+		return $attributes;
+	}
+
 	function getOptionValue( $pOptionId, $pValueId ) {
 		$ret = array();
 		$this->loadAttributes();
