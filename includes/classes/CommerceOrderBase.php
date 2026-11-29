@@ -157,6 +157,10 @@ abstract class CommerceOrderBase extends BitBase {
 			$ret = $this->getDelivery();
 		}
 
+		if( empty( $ret['countries_iso_code_2'] ) ) {
+			return array();
+		}
+
 		return $ret;
 	}
 

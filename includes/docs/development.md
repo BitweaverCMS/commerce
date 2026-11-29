@@ -23,6 +23,10 @@
 - Reuse registered package paths and URLs instead of hard-coded deployment
   paths.
 - Treat request parameters as untrusted even when a controller is admin-only.
+- `getShippingDestination()` returns an empty array when the delivery
+  address has no `countries_iso_code_2`, so `CommerceShipping::quote()`
+  does not call carriers. Country keys on origin/destination are read with
+  `getParameter`.
 - Admin fluid layout: `setRequestConfig('layout-body', '-fluid')` only. Do not
   assign `$gBitSystem->mConfig['layout-body']`. APCu can serialize `BitSystem`
   and poison later pages with `container-fluid`. Kernel

@@ -118,7 +118,9 @@ abstract class CommercePluginShippingBase extends CommercePluginBase {
 	}
 
 	protected function isInternationOrder( $pShipHash ) {
-		return $pShipHash['origin']['countries_id'] != $pShipHash['destination']['countries_id'];	
+		$origin = ( !empty( $pShipHash['origin'] ) && is_array( $pShipHash['origin'] ) ) ? $pShipHash['origin'] : array();
+		$dest = ( !empty( $pShipHash['destination'] ) && is_array( $pShipHash['destination'] ) ) ? $pShipHash['destination'] : array();
+		return BitBase::getParameter( $origin, 'countries_id' ) != BitBase::getParameter( $dest, 'countries_id' );
 	}
 
 	protected function isEligibleShipper( $pShipHash ) {
@@ -153,9 +155,13 @@ abstract class CommercePluginShippingBase extends CommercePluginBase {
 				$explodeArray =  array_map('trim', explode( ',', $excludeList ));
 			}
 
-			if( !empty( $explodeArray ) && in_array( $pShipHash['destination']['countries_iso_code_2'], $explodeArray ) ) {
+			$dest = ( !empty( $pShipHash['destination'] ) && is_array( $pShipHash['destination'] ) ) ? $pShipHash['destination'] : array();
+			$origin = ( !empty( $pShipHash['origin'] ) && is_array( $pShipHash['origin'] ) ) ? $pShipHash['origin'] : array();
+			$destIso2 = BitBase::getParameter( $dest, 'countries_iso_code_2' );
+			$originIso2 = BitBase::getParameter( $origin, 'countries_iso_code_2' );
+			if( !empty( $explodeArray ) && $destIso2 && in_array( $destIso2, $explodeArray ) ) {
 				// country is in module EXCLUDE list
-			} elseif( $shipperOrigin && $pShipHash['origin']['countries_iso_code_2'] != $shipperOrigin ) {
+			} elseif( $shipperOrigin && $originIso2 != $shipperOrigin ) {
 				// Do nothing because Origin of shipment is not the same as the origin of this shipping method (ie US shipment and CanadaPost shipper)
 			} elseif( $this->isEnabled() && !empty( $pShipHash['shipping_weight_total'] ) ) {
 				$pass = TRUE;
@@ -169,7 +175,7 @@ abstract class CommercePluginShippingBase extends CommercePluginBase {
 					if( count( $this->mShipZones ) ) {
 						$pass = FALSE;
 						foreach( $this->mShipZones as $zoneId ) {
-							if(  $pShipHash['destination']['countries_id'] && $zoneId == $pShipHash['destination']['zone_id']) {
+							if(  BitBase::getParameter( $pShipHash['destination'], 'countries_id' ) && $zoneId == BitBase::getParameter( $pShipHash['destination'], 'zone_id' )) {
 								$pass = TRUE;
 								break;
 							}

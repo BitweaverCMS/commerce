@@ -98,12 +98,16 @@ if ( defined('MODULE_ORDER_TOTAL_SHIPPING_FREE_SHIPPING') && (MODULE_ORDER_TOTAL
 	$pass = false; 
 	switch (MODULE_ORDER_TOTAL_SHIPPING_DESTINATION) {
 		case 'national':
-			if ($shoppingCart->delivery['country_id'] == STORE_COUNTRY) {
+			$deliveryAddr = ( !empty( $shoppingCart->delivery ) && is_array( $shoppingCart->delivery ) ) ? $shoppingCart->delivery : array();
+			$deliveryCountryId = BitBase::getParameter( $deliveryAddr, 'country_id', BitBase::getParameter( $deliveryAddr, 'countries_id' ) );
+			if ($deliveryCountryId == STORE_COUNTRY) {
 				$pass = true; 
 			}
 			break;
 		case 'international':
-			if ($shoppingCart->delivery['country_id'] != STORE_COUNTRY) {
+			$deliveryAddr = ( !empty( $shoppingCart->delivery ) && is_array( $shoppingCart->delivery ) ) ? $shoppingCart->delivery : array();
+			$deliveryCountryId = BitBase::getParameter( $deliveryAddr, 'country_id', BitBase::getParameter( $deliveryAddr, 'countries_id' ) );
+			if ($deliveryCountryId != STORE_COUNTRY) {
 				$pass = true; 
 			}
 			break;
