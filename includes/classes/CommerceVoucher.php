@@ -515,9 +515,7 @@ class CommerceVoucher extends CommerceBase {
 			$bindVars[] = $pListHash['status'];
 		}
 
-		if( empty ( $_REQUEST['sort_mode'] ) ) {
-			$_REQUEST['sort_mode'] = 'coupon_start_date_desc';
-		}
+		$pListHash['sort_mode'] = $pListHash['sort_mode'] ?? 'coupon_start_date_desc';
 		BitBase::prepGetList( $pListHash );
 
 /*
@@ -533,6 +531,11 @@ restrict_to_shipping
 restrict_to_quantity
 */
 
+		$listOrder = $gBitDb->convertListSortMode( $pListHash['sort_mode'], array(
+			'cc.coupon_id', 'cc.coupon_code', 'cc.coupon_amount', 'cc.coupon_start_date',
+			'cc.coupon_expire_date', 'ccd.coupon_name', 'redeemed_first_date', 'redeemed_last_date',
+			'redeemed_count', 'redeemed_revenue', 'redeemed_sum',
+		), 'coupon_start_date_desc' );
 		$sql = "SELECT cc.`coupon_id`, cc.`coupon_code`, cc.`coupon_type`, cc.`coupon_amount`, cc.`coupon_start_date`, cc.`coupon_expire_date`, cc.`uses_per_coupon`, cc.`uses_per_user`, cc.`coupon_active`, cc.`admin_note`, ccd.`coupon_name`, ccd.`coupon_description`, cc.`free_ship`,
 					MAX( `redeem_date` ) AS `redeemed_first_date`, 
 					MIN( `redeem_date` ) AS `redeemed_last_date`, 
@@ -547,7 +550,7 @@ restrict_to_quantity
 					LEFT OUTER JOIN " . TABLE_ORDERS_TOTAL . " cot2 ON (ccrt.`order_id`=cot2.`orders_id` AND cot2.`class`='ot_total' )
 				$whereSql
 				GROUP BY cc.`coupon_id`, cc.`coupon_code`, cc.`coupon_type`, cc.`coupon_amount`, cc.`coupon_start_date`, cc.`coupon_expire_date`, cc.`uses_per_coupon`, cc.`uses_per_user`, cc.`coupon_active`, cc.`admin_note`, ccd.`coupon_name`, ccd.`coupon_description`, cc.`free_ship`, cc.`coupon_start_date`
-				ORDER BY ".$gBitDb->convertSortmode( $_REQUEST['sort_mode'] );
+				ORDER BY ".$listOrder;
 		if( $rs = $gBitDb->query( $sql, $bindVars, $pListHash['max_records'], $pListHash['offset'] ) ) {
 			while( $row = $rs->fetchRow() ) {
 				$ret[$row['coupon_id']] = $row;
