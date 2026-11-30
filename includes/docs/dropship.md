@@ -406,6 +406,14 @@ address when there is one, else from `$pDefaults['payment_owner']`.
 
 Card collect-only (`cc`) stores the number without a processor charge.
 
+Card batches (`braintree_api`) charge once per address. Braintree duplicate
+checking rejects the same card + amount within 30 seconds unless `orderId`
+differs. `verifyPayment()` already allocates a unique `orders_id` per new
+charge; the Braintree sale sends that as `orderId`. Process copies the
+session then unsets `orders_id` on the copy so a leftover checkout id is
+not reused for every address. Checkout retries still share one session
+`orders_id`, so a double-submit of the same order remains a duplicate.
+
 ## Remaining gaps
 
 1. **Shipping menus list only quoted methods.** A method that failed to

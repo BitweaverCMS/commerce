@@ -228,7 +228,7 @@ if( BitBase::getParameter( $_POST, 'dropship_requote' ) ) {
 } elseif( BitBase::getParameter( $_POST, 'dropship_process' ) ) {
 	// Create orders: the confirmation page posts the same fields the Process form carried, so one collection serves both
 	$sessionCopy = $_SESSION;
-	unset( $_SESSION['orders_id'] );
+	unset( $sessionCopy['orders_id'], $_SESSION['orders_id'] );
 	$batch = bc_dropship_collect( $_POST );
 	$feedback['error'] = array_merge( $feedback['error'], $batch['errors'], $batch['skipped'] );
 	$savedToBook = 0;

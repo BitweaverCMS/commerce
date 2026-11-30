@@ -387,6 +387,13 @@ class braintree_api extends CommercePluginPaymentCardBase {
 
 					}
 
+					// Duplicate checking matches amount + card + orderId (when sent) inside a 30s window.
+					// Checkout retries reuse session orders_id so a double-submit is still rejected.
+					// Drop ship allocates a new orders_id per address, so those charges are distinct.
+					if( $orderId = BitBase::getParameter( $pPaymentParams, 'orders_id', BitBase::getParameter( $pPaymentParams, 'payment_parent_ref_id' ) ) ) {
+						$transHash['orderId'] = $pOrder->mDb->mName . '-' . $orderId;
+					}
+
 					$result = Braintree_Transaction::sale($transHash);
 					if( !empty( $result->transaction->id ) ) {
 						$transactionId = $result->transaction->id;
@@ -475,6 +482,7 @@ class braintree_api extends CommercePluginPaymentCardBase {
 
 				} elseif( empty( $this->mErrors ) ) {
 					$processorCode = !empty( $result->transaction->processorResponseCode ) ? (string)$result->transaction->processorResponseCode : '';
+					$gatewayRejection = !empty( $result->transaction->gatewayRejectionReason ) ? (string)$result->transaction->gatewayRejectionReason : '';
 					$gatewayMessage = trim( (string)$result->message );
 					$detailMessage = '';
 
@@ -504,7 +512,7 @@ class braintree_api extends CommercePluginPaymentCardBase {
 					}
 
 					$logHash['payment_message'] = trim( $this->mErrors['process_payment'] );
-					$logHash['payment_result'] = $processorCode !== '' ? $processorCode : 'Failure';
+					$logHash['payment_result'] = $processorCode !== '' ? $processorCode : ( $gatewayRejection !== '' ? $gatewayRejection : 'Failure' );
 				}
 			} catch (Exception $e) {
 				if( !($msg = $e->getMessage()) ) {
@@ -578,6 +586,9 @@ class braintree_api extends CommercePluginPaymentCardBase {
 		}
 		$code = (string)BitBase::getParameter( $pLogHash, 'payment_result', '' );
 		if( $code === 'unsettled' ) {
+			return 'customer';
+		}
+		if( $code === 'duplicate' || stripos( (string)BitBase::getParameter( $pLogHash, 'payment_message', '' ), 'Gateway Rejected: duplicate' ) !== FALSE ) {
 			return 'customer';
 		}
 		if( $code === 'exception' ) {
