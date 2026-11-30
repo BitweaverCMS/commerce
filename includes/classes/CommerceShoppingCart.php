@@ -130,11 +130,13 @@ class CommerceShoppingCart extends CommerceOrderBase {
 	 * input is 0 so PHP 8 does not TypeError on int + string.
 	 */
 	protected function numericCartQuantity( $pQty ) {
-		if( is_bool( $pQty ) || !is_numeric( $pQty ) ) {
+		if( is_int( $pQty ) || is_float( $pQty ) ) {
+			return $pQty < 0 ? 0 : $pQty;
+		}
+		if( !is_string( $pQty ) || !preg_match( '/^(?:0|[1-9]\d*)(?:\.\d+)?$/', $pQty ) ) {
 			return 0;
 		}
-		$qty = 0 + $pQty;
-		return $qty < 0 ? 0 : $qty;
+		return 0 + $pQty;
 	}
 
 	function addToCart($pProductsId, $pQty = '1', $attributes = array(), $notify = true) {

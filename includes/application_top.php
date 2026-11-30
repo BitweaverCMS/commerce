@@ -267,7 +267,9 @@ if (isset($_REQUEST['action'])) {
 				exit( tra( 'Invalid product quantities.' ) );
 			}
 			foreach( $quantities as $productsId => $qty ) {
-				if( !ctype_digit( (string)$productsId ) || !BitBase::verifyId( $productsId ) || ($qty !== '' && (!is_numeric( $qty ) || $qty < 0 || $qty > MAX_CART_QUANTITY)) ) {
+				$qtyText = is_string( $qty ) ? $qty : NULL;
+				$qtyOk = $qtyText === '' || ( $qtyText !== NULL && preg_match( '/^(?:0|[1-9]\d*)(?:\.\d+)?$/', $qtyText ) && (float)$qtyText <= MAX_CART_QUANTITY );
+				if( !ctype_digit( (string)$productsId ) || !BitBase::verifyId( $productsId ) || !$qtyOk ) {
 					http_response_code( 400 );
 					exit( tra( 'Invalid product quantities.' ) );
 				}
