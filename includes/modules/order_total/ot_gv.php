@@ -138,9 +138,9 @@ class ot_gv extends CommercePluginOrderTotalBase {
 			return;
 		}
 		$customerId = $this->mOrder->customer['customers_id'] ?? $this->mOrder->customer['id'] ?? NULL;
-		$quantity = $item['products_quantity'] ?? $item['quantity'] ?? NULL;
+		$quantity = filter_var( $item['products_quantity'] ?? $item['quantity'] ?? NULL, FILTER_VALIDATE_FLOAT );
 		if( !filter_var( $customerId, FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) )
-			|| !filter_var( $quantity, FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) ) ) {
+			|| $quantity === FALSE || !is_finite( $quantity ) || $quantity <= 0 ) {
 			throw new UnexpectedValueException( 'Gift voucher purchase requires a customer and a positive quantity.' );
 		}
 		if( MODULE_ORDER_TOTAL_GV_QUEUE == 'false' ) {
@@ -158,7 +158,8 @@ class ot_gv extends CommercePluginOrderTotalBase {
 			}
 		} else {
 			for( $j = 0; $j < $quantity; $j++ ) {
-				$this->mDb->query( "INSERT INTO ".TABLE_COUPON_GV_QUEUE." (customer_id, order_id, amount, date_created, ipaddr) VALUES (?, ?, ?, NOW(), ?)", array( $customerId, $this->mOrder->mOrdersId, $item['final_price'], $_SERVER['REMOTE_ADDR'] ) );
+				$amount = $item['final_price'] * min( 1, $quantity - $j );
+				$this->mDb->query( "INSERT INTO ".TABLE_COUPON_GV_QUEUE." (customer_id, order_id, amount, date_created, ipaddr) VALUES (?, ?, ?, NOW(), ?)", array( $customerId, $this->mOrder->mOrdersId, $amount, $_SERVER['REMOTE_ADDR'] ) );
 			}
 		}
 	}
