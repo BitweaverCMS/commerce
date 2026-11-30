@@ -109,7 +109,10 @@ the established identifier/configuration surface and be safe when disabled.
 Payment adapters must distinguish authorization, capture, settlement, void,
 refund, and local order state. Remote timeout is not proof of failure; use
 provider idempotency/reconciliation where supported. Never store sensitive card
-data outside the adapter/provider contract.
+data outside the adapter/provider contract. Braintree `Transaction::sale`
+sends `orderId` as `{database}-{orders_id}` so intentional multi-order
+charges (drop ship) are not gateway-rejected as duplicates; checkout retries
+reuse session `orders_id` and stay inside that duplicate window.
 
 Failed attempts (including checkout tries that never create an order) are
 inserted into `com_orders_payments` with `is_success='n'` by
@@ -120,7 +123,7 @@ Failures are classified by the payment plugin (`classifyPaymentFailure()`):
 
 | Class | `payment_status` | Email |
 |---|---|---|
-| Customer (issuer decline, CVV/AVS, bad card data, Payflow 7/12/23/24/114, Braintree 2xxx) | `declined` or `invalid` | None, unless the same `customers_id` (else `user_id`, else IP) reaches `PAYMENT_FAIL_ALERT_THRESHOLD` (default 5) unsuccessful rows in `PAYMENT_FAIL_ALERT_WINDOW_MINUTES` (default 15). That sends one `PAYMENT FAILURES` email. Config keys live in Customer Details (`configuration_group_id` 5). |
+| Customer (issuer decline, CVV/AVS, bad card data, Payflow 7/12/23/24/114, Braintree 2xxx, Braintree `Gateway Rejected: duplicate`) | `declined` or `invalid` | None, unless the same `customers_id` (else `user_id`, else IP) reaches `PAYMENT_FAIL_ALERT_THRESHOLD` (default 5) unsuccessful rows in `PAYMENT_FAIL_ALERT_WINDOW_MINUTES` (default 15). That sends one `PAYMENT FAILURES` email. Config keys live in Customer Details (`configuration_group_id` 5). |
 | Infra (CURL, merchant auth, malformed response, Payflow unknown RESULT, Braintree 3xxx/exception) | `infra` | Immediate `PAYMENT INFRA` to `ERROR_EMAIL`. Unknown gateway codes stay infra. |
 
 Staff inspect the log at `admin/payment_failures.php`. Do not call
