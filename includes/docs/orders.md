@@ -424,8 +424,10 @@ An owner-visible row with a `log_code` is a message the owner can read and a tok
 The combine form posts `combine_order_id` as the destination. The order on
 screen is the source and is deleted after a successful merge. Prefill is the
 earliest same-address sibling (`orders_id` min from
-`CommerceOrderManager::getOrdersToAddress()`). When the order on screen is
-that earliest sibling, the field is left empty. Sibling links on the page
+`CommerceOrderManager::getOrdersToAddress()`) whose status is
+`COMBINE_ORDERS_STATUS_ID` (default `DEFAULT_ORDERS_STATUS_ID`, New), the
+only status `combineOrders()` accepts. When the order on screen is that
+sibling, or no sibling has the status, the field is left empty. Sibling links on the page
 are listed in `orders_id` order.
 
 ## Admin line-item options (`admin/orders.php`)
