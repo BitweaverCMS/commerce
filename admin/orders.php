@@ -368,15 +368,17 @@ if( $order_exists ) {
 */
 	$siblingOrderIds = $gCommerceOrderManager->getOrdersToAddress( $order->delivery, 39 ); // Crude hard code 
 	$gBitSmarty->assign( 'siblingOrderIds', $siblingOrderIds );
+	// Prefill only with an order combineOrders() accepts: the earliest sibling in
+	// the combine status (COMBINE_ORDERS_STATUS_ID, default New). Empty when the
+	// order on screen is that sibling or none has the status.
 	$combineOrderIdDefault = '';
-	$earliestSiblingId = '';
-	foreach( $siblingOrderIds as $sibOrderId ) {
-		if( $earliestSiblingId === '' || (int)$sibOrderId < (int)$earliestSiblingId ) {
-			$earliestSiblingId = $sibOrderId;
+	if( !empty( $siblingOrderIds ) ) {
+		$bindVars = array_map( 'intval', $siblingOrderIds );
+		$bindVars[] = $gCommerceSystem->getConfig( 'COMBINE_ORDERS_STATUS_ID', DEFAULT_ORDERS_STATUS_ID );
+		$earliestSiblingId = (int)$gBitDb->getOne( "SELECT MIN(`orders_id`) FROM " . TABLE_ORDERS . " WHERE `orders_id` IN (" . implode( ',', array_fill( 0, count( $siblingOrderIds ), '?' ) ) . ") AND `orders_status_id`=?", $bindVars );
+		if( $earliestSiblingId && $earliestSiblingId != (int)$order->mOrdersId ) {
+			$combineOrderIdDefault = $earliestSiblingId;
 		}
-	}
-	if( $earliestSiblingId !== '' && (int)$earliestSiblingId != (int)$order->mOrdersId ) {
-		$combineOrderIdDefault = $earliestSiblingId;
 	}
 	$gBitSmarty->assign( 'combineOrderIdDefault', $combineOrderIdDefault );
 
