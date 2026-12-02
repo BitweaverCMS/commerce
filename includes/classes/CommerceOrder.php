@@ -397,7 +397,7 @@ class CommerceOrder extends CommerceOrderBase {
 	 * Line items and attributes are loaded for the whole list, not once per order.
 	 * skip_thumb_refresh keeps getImageUrlFromHash from loading each product.
 	 */
-	protected static function attachOrderProducts( &$pOrders ) {
+	public static function attachOrderProducts( &$pOrders ) {
 		global $gBitDb;
 		$optionTypes = self::optionTypeMap();
 		foreach( array_keys( $pOrders ) as $ordersId ) {

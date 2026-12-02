@@ -80,6 +80,72 @@ class CommerceOrderManager extends BitSingleton {
 
 		return $ret;
 	}
+
+	/**
+	 * Orders in the combine status (COMBINE_ORDERS_STATUS_ID) that share a delivery address, matched the way
+	 * CommerceOrder::combineOrders() matches it (trimmed street, suburb, city, postcode, state, country).
+	 * An order with no street address is never grouped.
+	 *
+	 * @return array destination orders_id => orders_id list ascending; the destination is the lowest
+	 */
+	public function getCombinableGroups() {
+		global $gCommerceSystem;
+		$ret = array();
+		$addressCols = array( 'delivery_street_address', 'delivery_suburb', 'delivery_city', 'delivery_postcode', 'delivery_state', 'delivery_country' );
+		$statusId = $gCommerceSystem->getConfig( 'COMBINE_ORDERS_STATUS_ID', DEFAULT_ORDERS_STATUS_ID );
+		$groups = array();
+		if( $rs = $this->mDb->query( "SELECT `orders_id`, `".implode( '`, `', $addressCols )."` FROM " . TABLE_ORDERS . " WHERE `orders_status_id`=? ORDER BY `orders_id`", array( $statusId ) ) ) {
+			while( $row = $rs->fetchRow() ) {
+				if( trim( (string)$row['delivery_street_address'] ) === '' ) {
+					continue;
+				}
+				$key = array();
+				foreach( $addressCols as $col ) {
+					$key[] = trim( (string)$row[$col] );
+				}
+				$groups[implode( "\n", $key )][] = (int)$row['orders_id'];
+			}
+		}
+		foreach( $groups as $orderIds ) {
+			if( count( $orderIds ) > 1 ) {
+				$ret[$orderIds[0]] = $orderIds;
+			}
+		}
+		return $ret;
+	}
+
+	/**
+	 * Combine each requested group into its destination, one CommerceOrder::combineOrders() per other order.
+	 * Groups are rebuilt here, so a posted id that is no longer a group destination is skipped. A failed merge
+	 * stops its group; merges already made stay (each one commits or rolls back by itself).
+	 *
+	 * @param array $pDestOrderIds destination orders_id of each group to combine
+	 * @param bool $pNotify email the customer on each merge
+	 * @return array one row per merge or skipped group: dest_orders_id, source_orders_id, success, message
+	 */
+	public function combineGroups( $pDestOrderIds, $pNotify ) {
+		require_once( BITCOMMERCE_PKG_CLASS_PATH.'CommerceOrder.php' );
+		$ret = array();
+		$groups = $this->getCombinableGroups();
+		foreach( array_unique( array_map( 'intval', (array)$pDestOrderIds ) ) as $destId ) {
+			if( empty( $groups[$destId] ) ) {
+				$ret[] = array( 'dest_orders_id' => $destId, 'source_orders_id' => NULL, 'success' => FALSE, 'message' => "Order $destId no longer has another order to combine at its address." );
+				continue;
+			}
+			foreach( array_slice( $groups[$destId], 1 ) as $sourceId ) {
+				// A fresh object per merge: the previous merge changed the destination's totals and history.
+				$destOrder = new order( $destId );
+				$combineHash = array( 'source_orders_id' => $sourceId, 'dest_orders_id' => $destId, 'combine_notify' => $pNotify );
+				if( $destOrder->combineOrders( $combineHash ) ) {
+					$ret[] = array( 'dest_orders_id' => $destId, 'source_orders_id' => $sourceId, 'success' => TRUE, 'message' => "Order $sourceId was combined into order $destId." );
+				} else {
+					$ret[] = array( 'dest_orders_id' => $destId, 'source_orders_id' => $sourceId, 'success' => FALSE, 'message' => "Order $sourceId was not combined into order $destId: ".BitBase::getParameter( $destOrder->mErrors, 'combine', 'Combine failed.' ) );
+					break;
+				}
+			}
+		}
+		return $ret;
+	}
 }
 
 CommerceOrderManager::loadSingleton();

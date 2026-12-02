@@ -56,6 +56,27 @@ $salemaker = $gBitDb->getOne("SELECT COUNT(*) FROM " . TABLE_SALEMAKER_SALES . "
 $salemaker_act = $gBitDb->getOne("SELECT COUNT(*) FROM " . TABLE_SALEMAKER_SALES . " WHERE `sale_status` = '1'");
 
 require_once( BITCOMMERCE_PKG_CLASS_PATH.'CommerceOrder.php' );
+require_once( BITCOMMERCE_PKG_CLASS_PATH.'CommerceOrderManager.php' );
+
+// Combinable view (?combinable=1): orders in the combine status that share a delivery address, one group per
+// address, and Combine Checked Groups to merge each checked group into its lowest order number.
+if( !empty( $_POST['combine_groups'] ) ) {
+	$gBitUser->verifyTicket();
+	$combineResults = $gCommerceOrderManager->combineGroups( BitBase::getParameter( $_POST, 'combine_dest', array() ), !empty( $_POST['combine_notify'] ) );
+	foreach( $combineResults as $combineResult ) {
+		$messageStack->add_session( $combineResult['message'], $combineResult['success'] ? 'success' : 'error' );
+	}
+	if( empty( $combineResults ) ) {
+		$messageStack->add_session( 'Nothing was combined: check at least one group.', 'error' );
+	}
+	bit_redirect( BITCOMMERCE_PKG_URL.'admin/index.php?combinable=1' );
+}
+$combineStatusId = $gCommerceSystem->getConfig( 'COMBINE_ORDERS_STATUS_ID', DEFAULT_ORDERS_STATUS_ID );
+$combineGroups = $gCommerceOrderManager->getCombinableGroups();
+$combinableView = !empty( $_REQUEST['combinable'] );
+$gBitSmarty->assign( 'combineGroupCount', count( $combineGroups ) );
+$gBitSmarty->assign( 'combinableView', $combinableView );
+$gBitSmarty->assign( 'combineStatusName', zen_get_order_status_name( $combineStatusId ) );
 
 $listHash = array( 'max_records' => '1000', 'recent_comment' => TRUE );
 
@@ -88,7 +109,27 @@ if( BitBase::verifyId( $_REQUEST['orders_status_id'] ?? null ) ) {
 	$listHash['orders_status_id'] = $_SESSION['orders_status_id'];
 }
 
-$orders = order::getList( $listHash );
+if( $combinableView ) {
+	// Every order in the combine status, then only the grouped ones, each group's rows together, lowest order first.
+	$combineListHash = array( 'max_records' => -1, 'recent_comment' => TRUE, 'orders_status_id' => $combineStatusId, 'orders_status_comparison' => '=' );
+	$statusOrders = order::getList( $combineListHash );
+	$orders = array();
+	foreach( $combineGroups as $combineDestId => $combineOrderIds ) {
+		foreach( $combineOrderIds as $combineOrderId ) {
+			if( !empty( $statusOrders[$combineOrderId] ) ) {
+				$orders[$combineOrderId] = $statusOrders[$combineOrderId];
+				$orders[$combineOrderId]['combine_dest'] = $combineDestId;
+				$orders[$combineOrderId]['combine_count'] = count( $combineOrderIds );
+			}
+		}
+	}
+	// Line items always show here (what each merge moves), loaded for the grouped orders only.
+	if( !empty( $orders ) ) {
+		order::attachOrderProducts( $orders );
+	}
+} else {
+	$orders = order::getList( $listHash );
+}
 
 // CSS-only list filters (shown by the filter icon): deadline, shipping method, price band.
 $priceLabel = function( $pAmount ) use ( $currencies ) {
@@ -241,7 +282,8 @@ foreach( array_keys( $orderFilters['groups'] ) as $groupKey ) {
 		unset( $orderFilters['groups'][$groupKey] );
 	}
 }
-$gBitSmarty->assign( 'orderFilters', $orderFilters );
+// The CSS filters and the sort would split a group's rows, so the combinable view goes without them.
+$gBitSmarty->assign( 'orderFilters', $combinableView ? array() : $orderFilters );
 
 $gBitSmarty->assignByRef( 'listOrders', $orders );
 

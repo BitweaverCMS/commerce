@@ -430,6 +430,27 @@ only status `combineOrders()` accepts. When the order on screen is that
 sibling, or no sibling has the status, the field is left empty. Sibling links on the page
 are listed in `orders_id` order.
 
+### Combinable view (`admin/index.php?combinable=1`)
+
+`CommerceOrderManager::getCombinableGroups()` groups the orders in the
+combine status by delivery address, using the exact trimmed match
+`combineOrders()` makes. An order with no street address is never grouped.
+Each group is keyed by its lowest `orders_id`, which is the destination.
+The order list toolbar links here with a badge giving the number of groups.
+The view lists only grouped orders: a header row per address with a
+checkbox, then the group's rows labelled Keeps or Merges In. Line items
+always show, whatever the list checkbox says: `CommerceOrder::attachOrderProducts()`
+(public for this) runs on the grouped orders only, not on every order in the
+status. The CSS filters and the sort are off here, because they would split
+groups.
+
+Combine Checked Groups posts `combine_dest[]`, `combine_notify` and the
+ticket. `combineGroups()` rebuilds the groups and skips a posted id that is
+no longer a destination. It runs one `combineOrders()` per other order on a
+fresh destination object. The first failure stops that group; merges already
+made stay. Notify Customer emails once per merge, as the single form does.
+Each merge or skip becomes one message-stack line on the redirect.
+
 ## Admin line-item options (`admin/orders.php`)
 
 Staff can add or delete snapshot rows in `com_orders_products_att`.

@@ -39,7 +39,7 @@ form:has(#oss-show:not(:checked)) .order-search { display:none; }
 				{if $orderFilters.deadline}<li><label for="olf-sort-deadline" class="btn btn-link btn-sm btn-block">{tr}Deadline{/tr} <span class="text-muted">{tr}Soonest First{/tr}</span></label></li>{/if}
 				<li><label for="olf-sort-price" class="btn btn-link btn-sm btn-block">{tr}Price{/tr} <span class="text-muted">{tr}Highest First{/tr}</span></label></li>
 			</ul>
-		</span>{if $hasProductFilters}<label for="olf-show" class="icon" title="{tr}Product Options{/tr}">{booticon iname="fa-filter"}</label>{/if}<label for="oss-show" class="icon" title="{tr}Search{/tr}">{booticon iname="fa-search"}</label></div>
+		</span>{if $hasProductFilters}<label for="olf-show" class="icon" title="{tr}Product Options{/tr}">{booticon iname="fa-filter"}</label>{/if}{if $combineGroupCount && !$combinableView}<a href="{$smarty.const.BITCOMMERCE_PKG_URL}admin/index.php?combinable=1" class="icon combine-view-link" title="{tr}Combinable Orders{/tr}: {$combineGroupCount}">{booticon iname="fa-code-merge"}<span class="badge">{$combineGroupCount}</span></a>{/if}<label for="oss-show" class="icon" title="{tr}Search{/tr}">{booticon iname="fa-search"}</label></div>
 		<input type="checkbox" id="olf-deadline" class="sr-only">{if $hasProductFilters}<input type="checkbox" id="olf-show" class="sr-only">{/if}
 		<input type="radio" name="olf_sort" id="olf-sort-any" value="any" form="olf-none" class="sr-only" checked>{if $orderFilters.deadline}<input type="radio" name="olf_sort" id="olf-sort-deadline" value="deadline" form="olf-none" class="sr-only">{/if}<input type="radio" name="olf_sort" id="olf-sort-price" value="price" form="olf-none" class="sr-only">
 		{foreach from=$orderFilters.groups key=groupKey item=group}
@@ -60,7 +60,7 @@ form:has(#oss-show:not(:checked)) .order-search { display:none; }
 	</div>
 	{else}
 	<div class="col-xs-2 col-sm-1 form-group">
-		<div class="floaticon"><label for="oss-show" class="icon" title="{tr}Search{/tr}">{booticon iname="fa-search"}</label></div>
+		<div class="floaticon">{if $combineGroupCount && !$combinableView}<a href="{$smarty.const.BITCOMMERCE_PKG_URL}admin/index.php?combinable=1" class="icon combine-view-link" title="{tr}Combinable Orders{/tr}: {$combineGroupCount}">{booticon iname="fa-code-merge"}<span class="badge">{$combineGroupCount}</span></a>{/if}<label for="oss-show" class="icon" title="{tr}Search{/tr}">{booticon iname="fa-search"}</label></div>
 	</div>
 	{/if}
 </div>
@@ -191,6 +191,28 @@ form:has(#olf-{$groupKey}-{$optionKey}:checked) ~ .order-list tr.order-entry:not
 {/if}
 
 
+{if $combinableView}
+<style>
+.combine-view-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 16px; margin:0 0 10px; }
+.combine-view-head h2 { margin:0; }
+.order-list tr.combine-group-head > td { background:#f5f5f5; border-top:2px solid #ccc; padding-top:10px; padding-bottom:10px; }
+.order-list tr.combine-group-head:has(.combine-group-check:checked) > td { background:#d9edf7; border-top-color:#31708f; }
+.order-list tr.combine-group-head label { margin:0; font-weight:normal; cursor:pointer; }
+.order-list tr.combine-group-head .combine-group-check { margin:0 8px 0 0; vertical-align:-1px; }
+.order-list .combine-role { margin-left:6px; }
+.combine-bar { position:-webkit-sticky; position:sticky; bottom:0; z-index:2; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 16px; padding:10px 12px; background:#fff; border-top:2px solid #ccc; box-shadow:0 -4px 8px -6px rgba(0,0,0,.3); }
+.combine-bar .checkbox-inline { padding-top:0; margin-right:auto; }
+</style>
+<div class="combine-view-head">
+	<h2 class="h4">{tr}Combinable Orders{/tr} <small>{if $combineGroupCount == 1}{tr}1 address has more than one{/tr}{else}{$combineGroupCount} {tr}addresses have more than one{/tr}{/if} {$combineStatusName|escape} {tr}order{/tr}</small></h2>
+	<a href="{$smarty.const.BITCOMMERCE_PKG_URL}admin/index.php" class="btn btn-default btn-sm">{tr}Show All Orders{/tr}</a>
+</div>
+{if !$listOrders}
+<p class="alert alert-info">{tr}No{/tr} {$combineStatusName|escape} {tr}orders share a delivery address.{/tr} <a href="{$smarty.const.BITCOMMERCE_PKG_URL}admin/index.php">{tr}Show All Orders{/tr}</a></p>
+{/if}
+<form method="post" action="{$smarty.const.BITCOMMERCE_PKG_URL}admin/index.php?combinable=1" id="combine-groups-form">
+<input type="hidden" name="tk" value="{$gBitUser->mTicket}">
+{/if}
 <table class="table data order-list" style="table-layout:fixed">
 {assign var=grossTotal value=0}
 {assign var=wholesaleProfitTotal value=0}
@@ -200,8 +222,14 @@ form:has(#olf-{$groupKey}-{$optionKey}:checked) ~ .order-list tr.order-entry:not
 {foreach from=$listOrders key=orderId item=order}
 	{assign var=grossTotal value=$grossTotal+$order.order_total}
 	{assign var=displayName value=$order|getDisplayNameFromHash}
+	{if $combinableView && $order.combine_dest == $orderId}
+	<tr class="combine-group-head" data-merges="{$order.combine_count-1}">
+		<td colspan="8"><label><input type="checkbox" name="combine_dest[]" value="{$orderId}" class="combine-group-check"><strong>{$order.delivery_street_address|escape}</strong>{if $order.delivery_suburb}, {$order.delivery_suburb|escape}{/if}, {$order.delivery_city|escape}, {$order.delivery_state|escape} {$order.delivery_postcode|escape}{if $order.delivery_country != $storeCountryName} {$order.delivery_country|escape}{/if}</label>
+		<span class="pull-right text-muted">{$order.combine_count} {tr}orders, merges into{/tr} {$orderId}</span></td>
+	</tr>
+	{/if}
 	<tr class="order-entry {$order.filter_classes}" data-order="{$orderId}" data-price="{$order.order_total|escape}" data-deadline="{$order.deadline_date|escape}">
-		<td colspan="6"><div class="pull-left">{if $order.orders_status_id == $smarty.const.DEFAULT_ORDERS_STATUS_ID}<a class="btn btn-default btn-xs" href="{$smarty.const.BITCOMMERCE_PKG_ADMIN_URL}orders.php?oID={$orderId}&action=process">{tr}Process{/tr}</a> {/if}<a href="{$smarty.const.BITCOMMERCE_PKG_URL}admin/orders.php?oID={$orderId}" class="contentlink"><strong>{$orderId}</strong> - {$displayName}</a><br><span class="small">{$order.orders_status_name}</span></div><div class="date pull-right text-right">{if $displayName != $order.delivery_name && $order.delivery_name != $order.billing_name}<em>{$order.delivery_name}</em>, {/if}{$order.delivery_city}, {$order.delivery_state}{if $order.delivery_country != $storeCountryName} {$order.delivery_country}{/if}{if $order.shipping_method_code}<br><span class="small">{$order.shipping_method_code}</span>{/if}</div></td>
+		<td colspan="6"><div class="pull-left">{if $order.orders_status_id == $smarty.const.DEFAULT_ORDERS_STATUS_ID}<a class="btn btn-default btn-xs" href="{$smarty.const.BITCOMMERCE_PKG_ADMIN_URL}orders.php?oID={$orderId}&action=process">{tr}Process{/tr}</a> {/if}<a href="{$smarty.const.BITCOMMERCE_PKG_URL}admin/orders.php?oID={$orderId}" class="contentlink"><strong>{$orderId}</strong> - {$displayName}</a><br><span class="small">{$order.orders_status_name}</span>{if $combinableView}{if $order.combine_dest == $orderId}<span class="label label-primary combine-role">{tr}Keeps{/tr}</span>{else}<span class="label label-default combine-role">{tr}Merges In{/tr}</span>{/if}{/if}</div><div class="date pull-right text-right">{if $displayName != $order.delivery_name && $order.delivery_name != $order.billing_name}<em>{$order.delivery_name}</em>, {/if}{$order.delivery_city}, {$order.delivery_state}{if $order.delivery_country != $storeCountryName} {$order.delivery_country}{/if}{if $order.shipping_method_code}<br><span class="small">{$order.shipping_method_code}</span>{/if}</div></td>
 		<td class="text-right"><div class="date"><span style="white-space:nowrap">{$order.purchase_time}</span>{if $order.deadline_date} <br><span class="badge alert-danger">{$order.deadline_date|cal_date_format:'%a %b %e, %Y'}</span>{/if}</div></td>
 		<td class="text-right">{$gCommerceCurrencies->format($order.order_total, TRUE, $order.currency|default:DEFAULT_CURRENCY, $order.currency_value|default:1)}</td>
 	</tr>
@@ -279,3 +307,57 @@ form:has(#olf-{$groupKey}-{$optionKey}:checked) ~ .order-list tr.order-entry:not
 </tr>
 
 </table>
+{if $combinableView}
+{if $listOrders}
+<div class="combine-bar">
+	<label class="checkbox-inline"><input type="checkbox" name="combine_notify" value="on" checked> {tr}Notify Customer{/tr}</label>
+	<button type="button" class="btn btn-link btn-sm" id="combine-select-all" data-clear="{tr}Clear All Groups{/tr}">{tr}Select All Groups{/tr}</button>
+	<button type="submit" name="combine_groups" value="1" class="btn btn-primary btn-sm" id="combine-submit" disabled>{tr}Combine Checked Groups{/tr} (<span id="combine-checked-count">0</span>)</button>
+</div>
+{/if}
+</form>
+{literal}<script>
+(function() {
+	var form = document.getElementById( 'combine-groups-form' );
+	var submit = document.getElementById( 'combine-submit' );
+	var selectAll = document.getElementById( 'combine-select-all' );
+	if( !form || !submit || !selectAll ) return;
+	var checks = form.querySelectorAll( '.combine-group-check' );
+	selectAll.setAttribute( 'data-select', selectAll.textContent );
+	function tally() {
+		var groups = 0, merges = 0;
+		checks.forEach( function( check ) {
+			if( check.checked ) {
+				groups++;
+				merges += parseInt( check.closest( 'tr' ).getAttribute( 'data-merges' ), 10 ) || 0;
+			}
+		} );
+		return { groups: groups, merges: merges };
+	}
+	function refresh() {
+		var t = tally();
+		document.getElementById( 'combine-checked-count' ).textContent = t.groups;
+		submit.disabled = ( t.groups === 0 );
+		selectAll.textContent = ( checks.length && t.groups === checks.length ) ? selectAll.getAttribute( 'data-clear' ) : selectAll.getAttribute( 'data-select' );
+	}
+	selectAll.addEventListener( 'click', function() {
+		var check = ( tally().groups !== checks.length );
+		checks.forEach( function( box ) { box.checked = check; } );
+		refresh();
+	} );
+	form.addEventListener( 'change', refresh );
+	form.addEventListener( 'submit', function( event ) {
+		var t = tally();
+		var message = 'Combine ' + t.groups + ( t.groups == 1 ? ' group' : ' groups' ) + '? ' + t.merges + ( t.merges == 1 ? ' order merges' : ' orders merge' ) + ' into the order its group keeps and ' + ( t.merges == 1 ? 'is' : 'are' ) + ' deleted. This cannot be undone.';
+		if( !t.groups || !window.confirm( message ) ) {
+			event.preventDefault();
+			return;
+		}
+		// Disable after the browser has read the form, so the clicked button's name still posts.
+		setTimeout( function() { submit.disabled = true; }, 0 );
+	} );
+	window.addEventListener( 'pageshow', refresh );
+	refresh();
+})();
+</script>{/literal}
+{/if}
