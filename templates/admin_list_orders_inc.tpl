@@ -33,15 +33,16 @@ form:has(#oss-show:not(:checked)) .order-search { display:none; }
 	{if $hasOrderFilters}
 	<div class="col-xs-12 col-sm-6 form-group order-filters">
 		<div class="floaticon"><span class="dropdown">
-			<a href="#" class="dropdown-toggle ols-toggle" data-toggle="dropdown" title="{tr}Sort Order{/tr}">{booticon iname="fa-sort-amount-down"}<span class="ols-label ols-label-deadline"><span class="hidden-sm hidden-xs"> {tr}Deadline{/tr}</span></span><span class="ols-label ols-label-price"><span class="hidden-sm hidden-xs"> {tr}Price{/tr}</span></span></a>
+			<a href="#" class="dropdown-toggle ols-toggle" data-toggle="dropdown" title="{tr}Sort Order{/tr}">{booticon iname="fa-sort-amount-down"}<span class="ols-label ols-label-oldest"><span class="hidden-sm hidden-xs"> {tr}Oldest First{/tr}</span></span><span class="ols-label ols-label-deadline"><span class="hidden-sm hidden-xs"> {tr}Deadline{/tr}</span></span><span class="ols-label ols-label-price"><span class="hidden-sm hidden-xs"> {tr}Price{/tr}</span></span></a>
 			<ul class="dropdown-menu dropdown-menu-right">
 				<li><label for="olf-sort-any" class="btn btn-link btn-sm btn-block">{tr}Purchase Date{/tr} <span class="text-muted">{tr}Newest First{/tr}</span></label></li>
+				<li><label for="olf-sort-oldest" class="btn btn-link btn-sm btn-block">{tr}Purchase Date{/tr} <span class="text-muted">{tr}Oldest First{/tr}</span></label></li>
 				{if $orderFilters.deadline}<li><label for="olf-sort-deadline" class="btn btn-link btn-sm btn-block">{tr}Deadline{/tr} <span class="text-muted">{tr}Soonest First{/tr}</span></label></li>{/if}
 				<li><label for="olf-sort-price" class="btn btn-link btn-sm btn-block">{tr}Price{/tr} <span class="text-muted">{tr}Highest First{/tr}</span></label></li>
 			</ul>
 		</span>{if $hasProductFilters}<label for="olf-show" class="icon" title="{tr}Product Options{/tr}">{booticon iname="fa-filter"}</label>{/if}{if $combineGroupCount && !$combinableView}<a href="{$smarty.const.BITCOMMERCE_PKG_URL}admin/index.php?combinable=1" class="icon combine-view-link" title="{tr}Combinable Orders{/tr}: {$combineGroupCount}">{booticon iname="fa-code-merge"}<span class="badge">{$combineGroupCount}</span></a>{/if}<label for="oss-show" class="icon" title="{tr}Search{/tr}">{booticon iname="fa-search"}</label></div>
 		<input type="checkbox" id="olf-deadline" class="sr-only">{if $hasProductFilters}<input type="checkbox" id="olf-show" class="sr-only">{/if}
-		<input type="radio" name="olf_sort" id="olf-sort-any" value="any" form="olf-none" class="sr-only" checked>{if $orderFilters.deadline}<input type="radio" name="olf_sort" id="olf-sort-deadline" value="deadline" form="olf-none" class="sr-only">{/if}<input type="radio" name="olf_sort" id="olf-sort-price" value="price" form="olf-none" class="sr-only">
+		<input type="radio" name="olf_sort" id="olf-sort-any" value="any" form="olf-none" class="sr-only" checked><input type="radio" name="olf_sort" id="olf-sort-oldest" value="oldest" form="olf-none" class="sr-only">{if $orderFilters.deadline}<input type="radio" name="olf_sort" id="olf-sort-deadline" value="deadline" form="olf-none" class="sr-only">{/if}<input type="radio" name="olf_sort" id="olf-sort-price" value="price" form="olf-none" class="sr-only">
 		{foreach from=$orderFilters.groups key=groupKey item=group}
 		<input type="radio" name="olf_{$groupKey}" id="olf-{$groupKey}-any" value="any" form="olf-none" class="sr-only" checked>
 		{foreach from=$group.options key=optionKey item=option}<input type="radio" name="olf_{$groupKey}" id="olf-{$groupKey}-{$optionKey}" value="{$optionKey}" form="olf-none" class="sr-only">{/foreach}
@@ -94,8 +95,8 @@ form:has(#oss-show:not(:checked)) .order-search { display:none; }
 .order-filters .dropdown-menu .btn, .order-options .dropdown-menu .btn { text-align:left; }
 form:has(#olf-show:not(:checked)) .order-options { display:none; }
 .order-filters .ols-label { display:none; }
-.order-filters:has(#olf-sort-deadline:checked) .ols-label-deadline, .order-filters:has(#olf-sort-price:checked) .ols-label-price { display:inline; }
-.order-filters:has(#olf-sort-any:checked) label[for="olf-sort-any"], .order-filters:has(#olf-sort-deadline:checked) label[for="olf-sort-deadline"], .order-filters:has(#olf-sort-price:checked) label[for="olf-sort-price"] { font-weight:bold; }
+.order-filters:has(#olf-sort-oldest:checked) .ols-label-oldest, .order-filters:has(#olf-sort-deadline:checked) .ols-label-deadline, .order-filters:has(#olf-sort-price:checked) .ols-label-price { display:inline; }
+.order-filters:has(#olf-sort-any:checked) label[for="olf-sort-any"], .order-filters:has(#olf-sort-oldest:checked) label[for="olf-sort-oldest"], .order-filters:has(#olf-sort-deadline:checked) label[for="olf-sort-deadline"], .order-filters:has(#olf-sort-price:checked) label[for="olf-sort-price"] { font-weight:bold; }
 .order-filters .olf-chip, .order-filters:has(#olf-deadline:checked) .olf-deadline { display:none; }
 .order-filters:has(#olf-deadline:checked) .olf-chip-deadline { display:inline-block; }
 form:has(#olf-deadline:checked) ~ .order-list tr.order-entry:not(.has-deadline) { display:none; }
@@ -114,6 +115,7 @@ form:has(#olf-{$groupKey}-{$optionKey}:checked) ~ .order-list tr.order-entry:not
 	var sortGroups = null, sortTail = [], sortedBy = 'any';
 	var sortCompare = {
 		any: function( a, b ) { return a.index - b.index; },
+		oldest: function( a, b ) { return b.index - a.index; },
 		price: function( a, b ) { return b.price - a.price || a.index - b.index; },
 		deadline: function( a, b ) { return a.deadline < b.deadline ? -1 : ( a.deadline > b.deadline ? 1 : a.index - b.index ); }
 	};
@@ -174,6 +176,17 @@ form:has(#olf-{$groupKey}-{$optionKey}:checked) ~ .order-list tr.order-entry:not
 	document.addEventListener( 'DOMContentLoaded', applySort );
 	window.addEventListener( 'hashchange', readHash );
 	form.addEventListener( 'change', function( event ) {
+		if( event.target.id == 'olf-deadline' ) {
+			// The Deadline filter sorts soonest first unless another sort was picked; turning it off undoes that.
+			var picked = form.querySelector( 'input[name="olf_sort"]:checked' );
+			var pickedValue = picked ? picked.value : 'any';
+			var next = event.target.checked ? ( pickedValue == 'any' ? 'deadline' : null ) : ( pickedValue == 'deadline' ? 'any' : null );
+			var nextRadio = next && document.getElementById( 'olf-sort-' + next );
+			if( nextRadio ) {
+				nextRadio.checked = true;
+				applySort();
+			}
+		}
 		if( event.target.id == 'olf-deadline' || event.target.name && event.target.name.indexOf( 'olf_' ) === 0 ) writeHash();
 		if( event.target.name == 'olf_sort' ) applySort();
 	} );

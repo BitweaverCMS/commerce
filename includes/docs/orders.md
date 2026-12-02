@@ -156,14 +156,18 @@ The toolbar row is `div.row.order-toolbar`. Its two columns are
 ## Order list sort
 
 The sort icon at the end of the filter column opens a menu: Purchase Date
-(newest first, the default), Deadline (soonest first), and Price (highest
-first). The sort runs in the browser on the rows already loaded and sends no
-request, because the list is slow to build for a large result.
+(newest first, the default), Purchase Date (oldest first), Deadline (soonest
+first), and Price (highest first). The sort runs in the browser on the rows
+already loaded and sends no request, because the list is slow to build for a
+large result.
 
-The choice is the `olf_sort` radio group (`#olf-sort-any`, `-deadline`,
-`-price`), so the hash sync above carries it as `#sort=price` and it
+The choice is the `olf_sort` radio group (`#olf-sort-any`, `-oldest`,
+`-deadline`, `-price`), so the hash sync above carries it as `#sort=price` and it
 survives Show and Search. Purchase Date is the order the server sent
-(`orders_id` descending). The order's header row has `data-order`,
+(`orders_id` descending); Oldest First reverses it. Turning on the Deadline
+filter (`#olf-deadline`) switches a default sort to Deadline, and turning it
+off switches a Deadline sort back to the default; a sort picked from the menu
+is left alone. The order's header row has `data-order`,
 `data-price` (`order_total`, default currency), and `data-deadline`
 (`deadline_date`). The script treats each header row and the comment and
 line rows after it as one unit and moves the unit. Deadline puts dated
