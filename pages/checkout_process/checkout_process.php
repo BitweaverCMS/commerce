@@ -53,7 +53,7 @@ $gBitCustomer->mCart->reset(true);
 $quoteOrder->otClearPosts( $_SESSION );
 
 // unregister session variables used during checkout
-foreach( array( 'sendto', 'billto', 'shipping', 'payment', 'comments' ) as $key ) {
+foreach( array( 'sendto', 'billto', 'shipping', 'payment', 'comments', 'christmas_delivery' ) as $key ) {
 	if( isset( $_SESSION[$key] ) ) {
 		unset( $_SESSION[$key] );
 	}
