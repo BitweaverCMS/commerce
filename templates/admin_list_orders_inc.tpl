@@ -226,6 +226,24 @@ form:has(#olf-{$groupKey}-{$optionKey}:checked) ~ .order-list tr.order-entry:not
 <form method="post" action="{$smarty.const.BITCOMMERCE_PKG_URL}admin/index.php?combinable=1" id="combine-groups-form">
 <input type="hidden" name="tk" value="{$gBitUser->mTicket}">
 {/if}
+<style>
+/* Rush callouts, from row classes only. Paid Expedited Processing = .has-expedite: red stripe and a label after the status.
+   Overnight carrier service = a ship-<code> class naming an overnight, next day, or 1 day method: amber stripe and the code as a pill. */
+.order-list { --ol-expedite:#d9534f; --ol-overnight:#f0ad4e; --ol-customer:#31708f; --ol-staff:#999; }
+.order-list tr[data-order].has-expedite > td { background-color:rgba(217,83,79,.07); }
+.order-list tr[data-order].has-expedite > td:first-child { box-shadow:inset 4px 0 0 var(--ol-expedite); }
+.order-list tr[data-order].has-expedite .order-status-name::after { content:"{tr}Expedited{/tr}"; display:inline-block; margin-left:6px; padding:0 6px; border-radius:3px; background:var(--ol-expedite); color:#fff; font-weight:bold; }
+.order-list tr[data-order]:is([class*="overnight"],[class*="next-day"],[class*="1-day"],[class*="1day"]) > td:first-child { box-shadow:inset 4px 0 0 var(--ol-overnight); }
+.order-list tr[data-order].has-expedite:is([class*="overnight"],[class*="next-day"],[class*="1-day"],[class*="1day"]) > td:first-child { box-shadow:inset 4px 0 0 var(--ol-expedite), inset 8px 0 0 var(--ol-overnight); }
+.order-list tr[data-order]:is([class*="overnight"],[class*="next-day"],[class*="1-day"],[class*="1day"]) .ship-code { display:inline-block; padding:0 6px; border-radius:3px; background:var(--ol-overnight); color:#fff; font-weight:bold; }
+/* Most recent comment: written by the customer or by staff. */
+.order-list tr.comments.note-customer > td { background-color:rgba(49,112,143,.09); box-shadow:inset 4px 0 0 var(--ol-customer); }
+.order-list tr.comments.note-staff > td { color:#666; box-shadow:inset 4px 0 0 var(--ol-staff); }
+.order-list tr.comments.note-customer > td::before, .order-list tr.comments.note-staff > td::before { display:inline-block; margin-right:6px; padding:0 6px; border-radius:3px; color:#fff; font-size:85%; font-weight:bold; }
+.order-list tr.comments.note-customer > td::before { content:"{tr}Customer{/tr}"; background:var(--ol-customer); }
+.order-list tr.comments.note-staff > td::before { content:attr(data-staff); background:var(--ol-staff); }
+.order-list tr.comments.note-staff > td[data-staff=""]::before { content:"{tr}Staff{/tr}"; }
+</style>
 <table class="table data order-list" style="table-layout:fixed">
 {assign var=grossTotal value=0}
 {assign var=wholesaleProfitTotal value=0}
@@ -242,13 +260,13 @@ form:has(#olf-{$groupKey}-{$optionKey}:checked) ~ .order-list tr.order-entry:not
 	</tr>
 	{/if}
 	<tr class="order-entry {$order.filter_classes}" data-order="{$orderId}" data-price="{$order.order_total|escape}" data-deadline="{$order.deadline_date|escape}">
-		<td colspan="6"><div class="pull-left">{if $order.orders_status_id == $smarty.const.DEFAULT_ORDERS_STATUS_ID}<a class="btn btn-default btn-xs" href="{$smarty.const.BITCOMMERCE_PKG_ADMIN_URL}orders.php?oID={$orderId}&action=process">{tr}Process{/tr}</a> {/if}<a href="{$smarty.const.BITCOMMERCE_PKG_URL}admin/orders.php?oID={$orderId}" class="contentlink"><strong>{$orderId}</strong> - {$displayName}</a><br><span class="small">{$order.orders_status_name}</span>{if $combinableView}{if $order.combine_dest == $orderId}<span class="label label-primary combine-role">{tr}Keeps{/tr}</span>{else}<span class="label label-default combine-role">{tr}Merges In{/tr}</span>{/if}{/if}</div><div class="date pull-right text-right">{if $displayName != $order.delivery_name && $order.delivery_name != $order.billing_name}<em>{$order.delivery_name}</em>, {/if}{$order.delivery_city}, {$order.delivery_state}{if $order.delivery_country != $storeCountryName} {$order.delivery_country}{/if}{if $order.shipping_method_code}<br><span class="small">{$order.shipping_method_code}</span>{/if}</div></td>
+		<td colspan="6"><div class="pull-left">{if $order.orders_status_id == $smarty.const.DEFAULT_ORDERS_STATUS_ID}<a class="btn btn-default btn-xs" href="{$smarty.const.BITCOMMERCE_PKG_ADMIN_URL}orders.php?oID={$orderId}&action=process">{tr}Process{/tr}</a> {/if}<a href="{$smarty.const.BITCOMMERCE_PKG_URL}admin/orders.php?oID={$orderId}" class="contentlink"><strong>{$orderId}</strong> - {$displayName}</a><br><span class="small order-status-name">{$order.orders_status_name}</span>{if $combinableView}{if $order.combine_dest == $orderId}<span class="label label-primary combine-role">{tr}Keeps{/tr}</span>{else}<span class="label label-default combine-role">{tr}Merges In{/tr}</span>{/if}{/if}</div><div class="date pull-right text-right">{if $displayName != $order.delivery_name && $order.delivery_name != $order.billing_name}<em>{$order.delivery_name}</em>, {/if}{$order.delivery_city}, {$order.delivery_state}{if $order.delivery_country != $storeCountryName} {$order.delivery_country}{/if}{if $order.shipping_method_code}<br><span class="small ship-code">{$order.shipping_method_code}</span>{/if}</div></td>
 		<td class="text-right"><div class="date"><span style="white-space:nowrap">{$order.purchase_time}</span>{if $order.deadline_date} <br><span class="badge alert-danger">{$order.deadline_date|cal_date_format:'%a %b %e, %Y'}</span>{/if}</div></td>
 		<td class="text-right">{$gCommerceCurrencies->format($order.order_total, TRUE, $order.currency|default:DEFAULT_CURRENCY, $order.currency_value|default:1)}</td>
 	</tr>
 	{if $order.comments && $order.comments!='Credit Card processed'}
-	<tr class="comments order-entry {$order.filter_classes}">
-		<td colspan="8"><code class="date inline-block mr-1">{$order.comments_time}</code> {if $order.comments_html}{$order.comments_html}{else}{$order.comments|escape}{/if}</td>
+	<tr class="comments order-entry {$order.filter_classes}{if $order.comments_by} note-{$order.comments_by}{/if}">
+		<td colspan="8"{if $order.comments_by == 'staff'} data-staff="{$order.comments_login|escape}"{/if}><code class="date inline-block mr-1">{$order.comments_time}</code> {if $order.comments_html}{$order.comments_html}{else}{$order.comments|escape}{/if}</td>
 	</tr>
 	{/if}
 	{if $order.products}

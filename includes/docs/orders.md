@@ -236,7 +236,22 @@ nothing on a `<button>`. The controller gives each order `filter_classes`
 is the show/hide rules, generated inline from `$orderFilters.groups`; add a
 group there, not in a stylesheet. The inputs live inside the form, so the
 row rules are `form:has(#id:checked) ~ .order-list` (the table is the form's
-sibling). The `olf_*` radios carry `form="olf-none"` (no such form), so they still group by name but are never submitted. The other pages
+sibling).
+
+Rush and comment callouts are CSS too, in the `<style>` above the table.
+`has-expedite` (an `ot_expedite` total line) puts a red stripe on the
+order's header row and an Expedited label after `.order-status-name`. An
+overnight service gets an amber stripe and turns `.ship-code` into a pill.
+"Overnight" means a `ship-<slug>` class containing `overnight`, `next-day`,
+`1-day`, or `1day`, matched with `[class*=…]`, so a new carrier code needs
+no PHP. `order::getList()` with `recent_comment` sets `comments_by`:
+`customer` when the latest comment's `user_id` is the order's
+`customers_id`, `staff` for any other user, and empty when no user is
+recorded. The comment row then gets `note-customer` (blue tint and a
+Customer label) or `note-staff` (grey; the label is the staff `login`, carried in the cell's
+`data-staff` and shown with `attr()`, or "Staff" when the login is empty).
+
+The `olf_*` radios carry `form="olf-none"` (no such form), so they still group by name but are never submitted. The other pages
 that include `admin_list_orders_inc.tpl` never show the filters. The footer
 total still sums the whole result.
 
