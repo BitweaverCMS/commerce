@@ -76,6 +76,34 @@ A missing or unparseable date adds one `checkout_payment` message per item
 (`mErrors['deadline']`) and redirects to the payment page, which renders
 `page_checkout_deadline_inc.tpl`. The stored value is `com_orders.deadline_date`.
 
+**Christmas Mode.** `CommerceShoppingCart::isChristmasMode()` is TRUE from
+`CHRISTMAS_MODE_START` to `CHRISTMAS_MODE_END` (MM-DD, group 7; either empty
+is off). In the window `page_checkout_deadline_inc.tpl` shows a required
+three-way choice (`christmas_delivery`) in place of the Order Deadline box;
+admin pages do not include the parameters file, so they keep the box.
+`page_checkout_parameters_inc.php` stores it: `before` (By Christmas) sets
+`deadline_date` to `getChristmasDeliverBy()` (`CHRISTMAS_MODE_DELIVER_BY`,
+default 12-24), no fee; `rush` takes `christmas_rush_date`, kept only when
+it is today or later and before `getChristmasRushBefore()`
+(`CHRISTMAS_MODE_RUSH_BEFORE`, default 12-20; the card is hidden from that
+date on); `after` clears the deadline. With `CHRISTMAS_MODE_FEE` =
+`expedite`, `ot_expedite` follows the choice (rush = fee, titled "Rush
+Delivery by <date>") and drops its add / remove button; with `none` it
+keeps its normal button. `getChristmasError()` is the one completeness test:
+the shipping page stays put on it, and `verifyDeadline()` adds it as
+`mErrors['deadline']['christmas']` on confirmation and process. At
+`checkout_process` a `before` or `rush` comment starts with 🎄 (alone when
+the customer wrote nothing), `after` starts `AFTER CHRISTMAS OK`, and the
+session choice is cleared.
+
+**Config rows written by SQL are not seen at once.** `CommerceSystem` is a
+`BitSingleton` kept in APCu (up to an hour) with `mConfig` and the constants
+it defines. An `INSERT` / `UPDATE` on `com_configuration` outside
+`storeConfig()` stays invisible to the web server until that entry expires
+or something calls `clearFromCache()`: saving any value at
+`admin/configuration.php` does. A browser hard reload (`Cache-Control:
+no-cache`) bypasses the cache for that one request only.
+
 **Session address ids are not always address ids.** `$_SESSION['sendto']`
 can be the string `custom` (the cart shipping estimator's country / postcode
 quote) or any posted `address_id`. `CommerceShoppingCart::getDelivery()`

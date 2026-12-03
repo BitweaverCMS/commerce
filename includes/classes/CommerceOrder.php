@@ -891,6 +891,17 @@ class CommerceOrder extends CommerceOrderBase {
 							'ip_address' => $_SERVER['REMOTE_ADDR']
 							);
 
+		// Christmas Mode choice goes into the first status comment, like ot_expedite's EXPEDITE ORDER line.
+		// A Christmas order (by Christmas or rush) always starts with a tree, even with no customer comment.
+		if( BitBase::getParameter( $_REQUEST, 'main_page' ) == 'checkout_process' && CommerceShoppingCart::isChristmasMode() ) {
+			$christmasDelivery = BitBase::getParameter( $pSessionParams, 'christmas_delivery' );
+			if( $christmasDelivery == 'before' || $christmasDelivery == 'rush' ) {
+				$this->info['comments'] = trim( "\u{1F384} ".trim( (string)$this->info['comments'] ) );
+			} elseif( $christmasDelivery == 'after' ) {
+				$this->info['comments'] = trim( "AFTER CHRISTMAS OK\n\n".$this->info['comments'] );
+			}
+		}
+
 		if( $defaultAddress = $gBitCustomer->getAddress( $gBitCustomer->getDefaultAddressId() ) ) {
 			$this->customer = array('firstname' => $defaultAddress['entry_firstname'],
 									'lastname' => $defaultAddress['entry_lastname'],

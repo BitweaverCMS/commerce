@@ -52,8 +52,12 @@ class ot_expedite extends CommercePluginOrderTotalBase {
 		global $gCommerceSystem, $currencies;
 
 		if( $this->isEnabled() ) {
+			// Christmas Mode with CHRISTMAS_MODE_FEE=expedite: the Christmas choice is the only control; rush = fee.
+			$christmasControl = CommerceShoppingCart::isChristmasMode() && CommerceShoppingCart::getChristmasFee() == 'expedite';
 			if( $this->mOrder->isExpeditable() ) {
-				if( isset( $pPaymentParams['ot_expedite'] ) ) {
+				if( $christmasControl ) {
+					$this->setExpedite( BitBase::getParameter( $pSessionParams, 'christmas_delivery' ) == 'rush' );
+				} elseif( isset( $pPaymentParams['ot_expedite'] ) ) {
 					$this->setExpedite( (int)$pPaymentParams['ot_expedite'] == 1 );
 				} elseif( isset( $pSessionParams['ot_expedite'] ) ) {
 					$this->setExpedite( (int)$pSessionParams['ot_expedite'] == 1 );
@@ -82,7 +86,14 @@ class ot_expedite extends CommercePluginOrderTotalBase {
 				$queryHash['ot_expedite'] = NULL; // unset ot_expedite of current query, so toggle can be set in Expedited Text
 				$queryString = http_build_query( $queryHash, '', '&amp;' );
 
-				if( $this->hasExpedite() ) {
+				if( $christmasControl ) {
+					$rushDate = BitBase::getParameter( $pSessionParams, 'deadline_date' );
+					$expediteTitle = tra( 'Rush Delivery' ).($rushDate ? ' '.tra( 'by' ).' '.date( 'M j', strtotime( $rushDate ) ) : '').': '.$this->title.' ( '.$exepditeDisplay.' )';
+					if( $this->hasExpedite() ) {
+						$this->mOrder->info['total'] += $expediteCost;
+					}
+					$expediteText = $expediteFormatted;
+				} elseif( $this->hasExpedite() ) {
 					$this->mOrder->info['total'] += $expediteCost;
 					$expediteText = ' <a class="btn btn-primary btn-xs" href="'.$_SERVER['PHP_SELF'].'?'.$queryString.'&amp;ot_expedite=0"><i class="fa fal fa-circle-minus"></i> '.$expediteFormatted.'</a>';
 				} else {
@@ -95,7 +106,7 @@ class ot_expedite extends CommercePluginOrderTotalBase {
 				$expediteCost = 0;	
 			}
 
-			if( BitBase::getParameter( $_REQUEST, 'main_page' ) != 'checkout_process' || $this->hasExpedite() ) {
+			if( (BitBase::getParameter( $_REQUEST, 'main_page' ) != 'checkout_process' && !$christmasControl) || $this->hasExpedite() ) {
 				$this->mProcessingOutput = array( 'code' => $this->code,
 													'sort_order' => $this->getSortOrder(),
 													'title' => $expediteTitle,

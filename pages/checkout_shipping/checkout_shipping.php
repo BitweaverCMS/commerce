@@ -114,7 +114,10 @@ if( isset( $_REQUEST['change_address'] ) ) {
 eb( "BULK CSV not implemented", $_REQUEST, $_FILES );
 		}
 
-		if ( ($gCommerceShipping->isShippingAvailable() > 0) || ($free_shipping == true) ) {
+		if( $christmasError = CommerceShoppingCart::getChristmasError( $_SESSION ) ) {
+			// Christmas Mode: stay here until the choice is complete.
+			$gBitSmarty->assign( 'errors', $christmasError );
+		} elseif ( ($gCommerceShipping->isShippingAvailable() > 0) || ($free_shipping == true) ) {
 			if ( (isset($_POST['shipping_quote'])) && (strpos($_POST['shipping_quote'], '_')) ) {
 				$_SESSION['shipping_quote'] = $_POST['shipping_quote'];
 				if ($_SESSION['shipping_quote'] == 'freeshipper_free' || ($free_shipping == true) ) {

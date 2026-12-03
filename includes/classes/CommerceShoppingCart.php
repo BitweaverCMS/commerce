@@ -315,7 +315,79 @@ class CommerceShoppingCart extends CommerceOrderBase {
 				}
 			}
 		}
+		if( $christmasError = self::getChristmasError( $pSessionParams ) ) {
+			$this->mErrors['deadline']['christmas'] = $christmasError;
+		}
 		return( empty( $this->mErrors['deadline'] ) );
+	}
+
+	/**
+	* Christmas Mode: every checkout picks before, rush (with a date before the rush cutoff), or after.
+	* Empty when the choice is complete or Christmas Mode is off.
+	**/
+	public static function getChristmasError( $pSessionParams ) {
+		$ret = '';
+		if( self::isChristmasMode() ) {
+			$choice = BitBase::getParameter( $pSessionParams, 'christmas_delivery' );
+			if( !in_array( $choice, array( 'before', 'rush', 'after' ), TRUE ) ) {
+				$ret = tra( 'Choose when you need this order: by Christmas, rush, or after Christmas.' );
+			} elseif( $choice == 'rush' ) {
+				$deadline = (string)BitBase::getParameter( $pSessionParams, 'deadline_date', '' );
+				if( $deadline === '' || $deadline >= self::getChristmasRushBefore() || $deadline < date( 'Y-m-d' ) ) {
+					$ret = tra( 'Rush delivery needs the date you need it by, before' ).' '.date( 'F j', strtotime( self::getChristmasRushBefore() ) ).'.';
+				}
+			}
+		}
+		return $ret;
+	}
+
+	/**
+	* Rush cutoff, Y-m-d: a needed-by date earlier than CHRISTMAS_MODE_RUSH_BEFORE (MM-DD, default 12-20)
+	* is a rush order (fee when CHRISTMAS_MODE_FEE is expedite).
+	**/
+	public static function getChristmasRushBefore( $pTime = NULL ) {
+		global $gCommerceSystem;
+		$rushBefore = trim( (string)$gCommerceSystem->getConfig( 'CHRISTMAS_MODE_RUSH_BEFORE', '12-20' ) );
+		if( !preg_match( '/^\d\d-\d\d$/', $rushBefore ) ) {
+			$rushBefore = '12-20';
+		}
+		return date( 'Y', $pTime ?? time() ).'-'.$rushBefore;
+	}
+
+	/**
+	* TRUE between CHRISTMAS_MODE_START and CHRISTMAS_MODE_END (MM-DD, inclusive; a window may wrap the
+	* new year). Off when either setting is empty or not MM-DD.
+	**/
+	public static function isChristmasMode( $pTime = NULL ) {
+		global $gCommerceSystem;
+		$start = trim( (string)$gCommerceSystem->getConfig( 'CHRISTMAS_MODE_START', '' ) );
+		$end = trim( (string)$gCommerceSystem->getConfig( 'CHRISTMAS_MODE_END', '' ) );
+		if( !preg_match( '/^\d\d-\d\d$/', $start ) || !preg_match( '/^\d\d-\d\d$/', $end ) ) {
+			return FALSE;
+		}
+		$today = date( 'm-d', $pTime ?? time() );
+		return ($start <= $end) ? ($today >= $start && $today <= $end) : ($today >= $start || $today <= $end);
+	}
+
+	/**
+	* The date a Before Christmas order is stored with (deadline_date), Y-m-d: CHRISTMAS_MODE_DELIVER_BY
+	* (MM-DD, default 12-24) in the current year.
+	**/
+	public static function getChristmasDeliverBy( $pTime = NULL ) {
+		global $gCommerceSystem;
+		$deliverBy = trim( (string)$gCommerceSystem->getConfig( 'CHRISTMAS_MODE_DELIVER_BY', '12-24' ) );
+		if( !preg_match( '/^\d\d-\d\d$/', $deliverBy ) ) {
+			$deliverBy = '12-24';
+		}
+		return date( 'Y', $pTime ?? time() ).'-'.$deliverBy;
+	}
+
+	/**
+	* 'expedite' when a rush order adds the Expedited Processing fee (ot_expedite), else 'none'.
+	**/
+	public static function getChristmasFee() {
+		global $gCommerceSystem;
+		return $gCommerceSystem->getConfig( 'CHRISTMAS_MODE_FEE', 'none' ) == 'expedite' ? 'expedite' : 'none';
 	}
 
 	function updateQuantity( $pProductsKey, $pQty ) {
