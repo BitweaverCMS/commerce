@@ -33,7 +33,7 @@ if( !$gBitCustomer->mCart->verifyDeadline( $_SESSION ) ) {
 	zen_redirect( zen_href_link( FILENAME_CHECKOUT_PAYMENT, '', 'SSL' ) );
 }
 
-require(BITCOMMERCE_PKG_CLASS_PATH.'CommerceOrder.php');
+require_once(BITCOMMERCE_PKG_CLASS_PATH.'CommerceOrder.php');
 global $gBitCustomer;
 $quoteOrder = CommerceOrder::orderFromCart( $gBitCustomer->mCart, $_SESSION );
 if( !empty( $quoteOrder->mErrors['shipping'] ) ) {
