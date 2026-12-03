@@ -168,6 +168,10 @@ foreach( array_keys( $orders ) as $orderId ) {
 		$filterClasses[] = 'has-deadline';
 		$orderFilters['deadline']++;
 	}
+	// Row hook for the paid Expedited Processing callout (CSS in the list template).
+	if( isset( $expeditedOrders[$orderId] ) ) {
+		$filterClasses[] = 'has-expedite';
+	}
 
 	$shippingCode = trim( (string)($orders[$orderId]['shipping_method_code'] ?? '') );
 	$shippingSlug = trim( preg_replace( '/[^a-z0-9]+/', '-', strtolower( $shippingCode ) ), '-' );

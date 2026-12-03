@@ -376,11 +376,14 @@ class CommerceOrder extends CommerceOrderBase {
 			while( $row = $rs->fetchRow() ) {
 				$ret[$row['orders_id']] = $row;
 				if( !empty( $pListHash['recent_comment'] ) ) {
-					if( $lastComment = $gBitDb->getRow( "SELECT *, ".$gBitDb->SQLDate( 'Y-m-d H:i', '`date_added`' )." as comments_time FROM " . TABLE_ORDERS_STATUS_HISTORY . " osh WHERE osh.`orders_id`=? AND `comments` IS NOT NULL ORDER BY `orders_status_history_id` DESC", array( $row['orders_id'] ) ) ) {
+					if( $lastComment = $gBitDb->getRow( "SELECT osh.*, cu.`login` AS `comments_login`, ".$gBitDb->SQLDate( 'Y-m-d H:i', 'osh.`date_added`' )." as comments_time FROM " . TABLE_ORDERS_STATUS_HISTORY . " osh LEFT JOIN `" . BIT_DB_PREFIX . "users_users` cu ON (cu.`user_id`=osh.`user_id`) WHERE osh.`orders_id`=? AND osh.`comments` IS NOT NULL ORDER BY osh.`orders_status_history_id` DESC", array( $row['orders_id'] ) ) ) {
 						$ret[$row['orders_id']]['comments_time'] = $lastComment['comments_time'];
 						$ret[$row['orders_id']]['comments'] = $lastComment['comments'];
 						$ret[$row['orders_id']]['format_guid'] = isset( $lastComment['format_guid'] ) ? $lastComment['format_guid'] : NULL;
 						$ret[$row['orders_id']]['comments_html'] = self::formatHistoryComment( $lastComment );
+						// Who wrote it: the order's customer, or anyone else (staff). Empty when no user is recorded.
+						$ret[$row['orders_id']]['comments_by'] = empty( $lastComment['user_id'] ) ? '' : ($lastComment['user_id'] == $row['customers_id'] ? 'customer' : 'staff');
+						$ret[$row['orders_id']]['comments_login'] = $lastComment['comments_login'] ?? '';
 					}
 				}
 			}
