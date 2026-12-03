@@ -236,6 +236,14 @@ form:has(#olf-{$groupKey}-{$optionKey}:checked) ~ .order-list tr.order-entry:not
 .order-list tr[data-order]:is([class*="overnight"],[class*="next-day"],[class*="1-day"],[class*="1day"]) > td:first-child { box-shadow:inset 4px 0 0 var(--ol-overnight); }
 .order-list tr[data-order].has-expedite:is([class*="overnight"],[class*="next-day"],[class*="1-day"],[class*="1day"]) > td:first-child { box-shadow:inset 4px 0 0 var(--ol-expedite), inset 8px 0 0 var(--ol-overnight); }
 .order-list tr[data-order]:is([class*="overnight"],[class*="next-day"],[class*="1-day"],[class*="1day"]) .ship-code { display:inline-block; padding:0 6px; border-radius:3px; background:var(--ol-overnight); color:#fff; font-weight:bold; }
+/* One order = its header row plus the comment and line rows after it (one tbody, so the sort script can move them).
+   A heavy rule opens each order; the rows under it drop their border and indent, so a comment reads as part of the order above. */
+.order-list > tbody > tr[data-order] > td { border-top:2px solid #bbb; padding-top:6px; }
+.order-list > tbody > tr.order-entry:not([data-order]) > td { border-top:0; }
+.order-list > tbody > tr.comments > td { padding:0 8px 6px 24px; font-size:90%; line-height:1.35; }
+.order-list > tbody > tr.comments > td code.date { padding:0 3px; font-size:85%; }
+.order-list > tbody > tr.order-entry:not([data-order]):not(.comments) > td { padding-top:2px; padding-bottom:4px; }
+.order-list > tbody > tr.order-entry:not([data-order]):not(.comments) + tr.order-entry:not([data-order]):not(.comments) > td { border-top:1px dotted #e5e5e5; }
 /* Most recent comment: written by the customer or by staff. */
 .order-list tr.comments.note-customer > td { background-color:rgba(49,112,143,.09); box-shadow:inset 4px 0 0 var(--ol-customer); }
 .order-list tr.comments.note-staff > td { color:#666; box-shadow:inset 4px 0 0 var(--ol-staff); }
