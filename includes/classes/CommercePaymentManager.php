@@ -609,7 +609,18 @@ bit_error_log( $pParamHash, $this->mErrors );
 	}
 
 	public function payInvoice( $pParamHash ) {
-		global $currencies;
+		global $currencies, $gBitUser;
+
+		// Recording a payment without a charge is for administrators. Everyone else
+		// pays through an active module that collects the money, checked before any row is written.
+		if( !$gBitUser->hasPermission( 'p_bitcommerce_admin' ) ) {
+			$paymentMethod = (string)BitBase::getParameter( $pParamHash, 'payment_method', '' );
+			$paymentModule = !empty( $this->selected_module ) && !empty( $this->mPaymentObjects[$this->selected_module] ) ? $this->mPaymentObjects[$this->selected_module] : NULL;
+			if( $paymentMethod === '' || $paymentMethod === 'manual' || !is_object( $paymentModule ) || empty( $paymentModule->enabled ) || !$paymentModule->collectsPayment() ) {
+				$this->mErrors['payment_method'] = tra( 'Please choose a payment method to pay this invoice.' );
+				return FALSE;
+			}
+		}
 
 		if( !empty( $pParamHash['invoice'] ) ) {
 			// ['invoice'] = array( user_id => po_string )

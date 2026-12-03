@@ -183,6 +183,12 @@ abstract class CommercePluginPaymentBase extends CommercePluginBase {
 		return $this->getModuleConfigValue( '_ORDERS_STATUS_ID', DEFAULT_ORDERS_STATUS_ID );
 	}
 
+	// TRUE when a successful processPayment() has collected the money. A module that only
+	// records a promise to pay returns FALSE, and cannot settle an amount that is already due.
+	public function collectsPayment() {
+		return TRUE;
+	}
+
 	public function verifyPayment( $pOrder, &$pPaymentParams, &$pSessionParams ) {
 
 		global $gBitUser, $currencies;

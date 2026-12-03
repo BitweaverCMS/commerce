@@ -47,6 +47,11 @@ class purchase_order extends CommercePluginPaymentBase {
 		return array( 'payment_po_contact', 'payment_po_org', 'payment_po_number' );
 	}
 
+	// A purchase order defers payment; it cannot pay an invoice.
+	public function collectsPayment() {
+		return FALSE;
+	}
+
 	function confirmation( $pPaymentParams ) {
 
 		$confirmation = array(	'title' => $this->title,
