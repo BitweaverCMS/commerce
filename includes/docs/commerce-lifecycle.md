@@ -177,6 +177,16 @@ key reaches an installed module through **Fix** on the admin modules page.
   reveals a device wallet only when the device has it (PayPal and Venmo
   always) and disables the card inputs while one is chosen.
   The script lives in `js/` because `includes/` is denied to HTTP.
+  The choice is drawn as tiles (`getWalletTenderOption()`): a radio button
+  under each provider's own artwork from `images/payment/`. Those files are
+  unmodified copies of what the provider publishes (Apple's mark from its
+  Apple Pay marketing download; the Google Pay, PayPal and Venmo logos as
+  their owners serve them for web buttons); `card.svg` is drawn for this
+  package. Replace one with the provider's current file; never redraw it.
+  The pay step itself uses each provider's own button (Apple's
+  `apple-pay-button`, Google's `createButton()`, PayPal's `Buttons()`);
+  Venmo publishes no button script, so its button is Venmo blue with the
+  same logo file.
   - `'payment_wallets' => TRUE` (`checkout_payment`): the pay button comes on
     the next page, through `getSubmitHtml()`.
   - `'payment_wallets' => 'inline'` (`invoices`): the pay button is part of
@@ -192,16 +202,6 @@ key reaches an installed module through **Fix** on the admin modules page.
   hook (base returns `''`). Non-empty output replaces the confirmation
   page's submit button. `braintree_api` returns the wallet button there,
   with a client token for the merchant account of the charge currency. Call
-  The choice is drawn as tiles (`getWalletTenderOption()`): a radio button
-  under each provider's own artwork from `images/payment/`. Those files are
-  unmodified copies of what the provider publishes (Apple's mark from its
-  Apple Pay marketing download; the Google Pay, PayPal and Venmo logos as
-  their owners serve them for web buttons); `card.svg` is drawn for this
-  package. Replace one with the provider's current file; never redraw it.
-  The pay step itself uses each provider's own button (Apple's
-  `apple-pay-button`, Google's `createButton()`, PayPal's `Buttons()`);
-  Venmo publishes no button script, so its button is Venmo blue with the
-  same logo file.
   it after `otProcess()`: the amount comes from the same `verifyPayment()`
   the charge runs, and order-total fees have to be in.
 - At the charge, `payment_wallet_amount` (the total the sheet showed) must
@@ -223,6 +223,16 @@ key reaches an installed module through **Fix** on the admin modules page.
   the payer's name and PayPal email in `payment_owner`. A Braintree sandbox
   whose client token reports `paypal.environment` `offline` has no linked
   PayPal sandbox account, and the button reports PayPal as unavailable.
+- Venmo pays in US dollars only: `getOfferedTenders( $pCurrency )` leaves
+  it out of the choice for any other charge currency, and the charge
+  refuses it. It uses Braintree's `venmo` component with
+  `paymentMethodUsage` `single_use`, `allowDesktop` (a code to scan on a
+  computer) and `requireManualReturn`: the customer approves in the Venmo
+  app and comes back to the page, which waits for the result, because the
+  confirmation page is the result of a form post and cannot be reopened by
+  a return link. `_VENMO_PROFILE_ID` selects the business profile. Like
+  PayPal it is not vaulted; the row has `payment_type` `Venmo` and the
+  Venmo username in `payment_owner`.
 
 `CommercePaymentManager::payInvoice()` (the invoices page) writes payment
 rows and reduces `amount_due`. For a user without `p_bitcommerce_admin` it
@@ -238,16 +248,6 @@ Shipping adapters receive an order-derived shipment description. Eligibility,
 origin/destination, cutoff, handling, weight, dimensions, currency, and tax can
 affect quotes. Keep quoting free of durable shipment side effects;
 `createShipment()` is a separate operation.
-- Venmo pays in US dollars only: `getOfferedTenders( $pCurrency )` leaves
-  it out of the choice for any other charge currency, and the charge
-  refuses it. It uses Braintree's `venmo` component with
-  `paymentMethodUsage` `single_use`, `allowDesktop` (a code to scan on a
-  computer) and `requireManualReturn`: the customer approves in the Venmo
-  app and comes back to the page, which waits for the result, because the
-  confirmation page is the result of a form post and cannot be reopened by
-  a return link. `_VENMO_PROFILE_ID` selects the business profile. Like
-  PayPal it is not vaulted; the row has `payment_type` `Venmo` and the
-  Venmo username in `payment_owner`.
 
 `CommerceShipping::quote()` splits a shipment into `shipping_num_boxes` when
 cart weight exceeds `SHIPPING_MAX_WEIGHT`, then sets `shipping_weight_box` to
