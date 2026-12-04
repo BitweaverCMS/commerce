@@ -155,6 +155,25 @@ textarea.special-instructions:placeholder-shown {background-color: #fff;}
 .shopping-cart .cart-item {border-bottom:1px solid #eeeeee; }
 .shopping-cart .cart-item .cartproductname {font-weight:bold;font-size:1.25em; }
 .checkout-individual-item img {box-shadow: 0 0 7px rgba(0, 0, 0, 0.3); max-height:250px; margin-bottom: 1em;}
+/* Pay With choice: one tile per tender, each carrying the provider's own mark */
+.bt-tender	{display: flex; flex-wrap: wrap; align-items: flex-start;}
+.bt-tender-option	{position: relative; margin: 0 8px 8px 0; padding: 0; font-weight: normal; cursor: pointer;}
+.bt-tender-option input	{position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: 0; opacity: 0;}
+.bt-tender-tile	{display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; width: 100px; height: 78px; padding: 8px 6px; border: 1px solid #c4c9cf; border-radius: 6px; background: #ffffff; color: #333333; font-size: 13px; line-height: 1.2; text-align: center;}
+.bt-tender-option:hover .bt-tender-tile	{border-color: #6b7480;}
+.bt-tender-option input:checked + .bt-tender-tile	{border-color: #1b2430; box-shadow: inset 0 0 0 1px #1b2430; background: #f2f5f8; color: #1b2430; font-weight: 600;}
+.bt-tender-option input:focus + .bt-tender-tile	{outline: 2px solid #1b6fd0; outline-offset: 2px;}
+.bt-tender-option input:focus:not(:focus-visible) + .bt-tender-tile	{outline: 0;}
+.bt-tender-mark	{display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 56px; height: 36px; margin-bottom: 7px; padding: 0 6px; border: 1px solid #c4c9cf; border-radius: 5px; background: #ffffff;}
+.bt-tender-mark img	{display: block; max-width: 100%; max-height: 18px;}
+/* Apple's mark carries its own outline and is shown whole */
+.bt-tender-mark-applepay	{padding: 0; border: 0; background: none;}
+.bt-tender-mark-applepay img	{width: 100%; height: 100%; max-height: none;}
+.bt-tender-mark-card img	{max-height: 22px;}
+.bt-tender-mark-googlepay img	{max-height: 17px;}
+.bt-tender-mark-venmo img	{max-height: 11px;}
+.bt-tender-mark-paypal img	{max-height: 14px;}
+.bt-tender .bt-tender-note, .bt-tender .bt-wallet-pay	{flex: 0 0 100%;}
 /* Apple Pay / Google Pay / PayPal button in place of a submit button */
 .bt-wallet-pay	{max-width: 320px; margin: 0 auto 1em auto;}
 .bt-wallet-pay.bt-wallet-inline	{margin: 10px 0 0 0;}
@@ -163,5 +182,9 @@ textarea.special-instructions:placeholder-shown {background-color: #fff;}
 .bt-wallet-button apple-pay-button	{display: block; --apple-pay-button-width: 100%; --apple-pay-button-height: 48px; --apple-pay-button-border-radius: 4px; --apple-pay-button-padding: 0 12px;}
 .bt-wallet-button .bt-apple-pay-native	{display: block; width: 100%; height: 48px; border: 0; border-radius: 4px; cursor: pointer; -webkit-appearance: -apple-pay-button; -apple-pay-button-type: buy; -apple-pay-button-style: black;}
 .bt-wallet-button .gpay-card-info-container, .bt-wallet-button .gpay-button	{border-radius: 4px;}
+.bt-wallet-button .bt-venmo-button	{display: flex; align-items: center; justify-content: center; width: 100%; height: 48px; border: 0; border-radius: 4px; background: #008CFF; color: #ffffff; font-size: 16px; font-weight: 600; cursor: pointer;}
+/* Venmo's logo, shown white on its blue as on Venmo's own button */
+.bt-wallet-button .bt-venmo-button img	{display: block; height: 15px; margin: 2px 0 0 7px; filter: brightness(0) invert(1);}
+.bt-wallet-button .bt-venmo-button:disabled	{opacity: 0.6; cursor: default;}
 .bt-wallet-message:empty	{display: none;}
 /*Checkout CSS END*/
