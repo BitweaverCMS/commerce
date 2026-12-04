@@ -299,6 +299,12 @@ abstract class CommercePluginPaymentBase extends CommercePluginBase {
 		return false;
 	}
 
+	// HTML that takes the place of the confirmation page's submit button, for a module that
+	// finishes the payment in the browser (a wallet sheet). Empty keeps the page's own button.
+	public function getSubmitHtml( $pOrder, $pPaymentParams ) {
+		return '';
+	}
+
 	function get_error() {
 		return false;
 	}

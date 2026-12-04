@@ -155,6 +155,14 @@ class CommercePaymentManager extends BitBase {
 		}
 	}
 
+	function getSubmitHtml( $pOrder, $pPaymentParams = NULL ) {
+		$ret = '';
+		if ( !empty( $this->mPaymentObjects[$this->selected_module] ) && is_object($this->mPaymentObjects[$this->selected_module]) && ($this->mPaymentObjects[$this->selected_module]->enabled) ) {
+			$ret = $this->mPaymentObjects[$this->selected_module]->getSubmitHtml( $pOrder, $pPaymentParams );
+		}
+		return $ret;
+	}
+
 	function admin_notification($zf_order_id) {
 		if (is_object($this->mPaymentObjects[$this->selected_module]) && ($this->mPaymentObjects[$this->selected_module]->enabled) && (method_exists($this->mPaymentObjects[$this->selected_module], 'admin_notification'))) {
 			return $this->mPaymentObjects[$this->selected_module]->admin_notification($zf_order_id);

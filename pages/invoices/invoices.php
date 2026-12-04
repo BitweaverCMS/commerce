@@ -71,7 +71,8 @@ $paymentModules = $gCommerceSystem->scanModules( 'payment', TRUE );
 $gBitSmarty->assign( 'feedback', $feedback );
 $gBitSmarty->assignByRef( 'paymentModules', $paymentModules );
 
-$gBitSmarty->assign( 'paymentSelections', $paymentManager->selection() );
+// the invoice is paid from this page, so a wallet button takes the place of Save
+$gBitSmarty->assign( 'paymentSelections', $paymentManager->selection( array( 'payment_wallets' => 'inline', 'payment_wallet_amount_field' => 'payment_amount', 'payment_wallet_submit' => 'input[name="save_payment"]' ) ) );
 
 print $gBitSmarty->fetch( 'bitpackage:bitcommerce/page_invoices.tpl' );
 

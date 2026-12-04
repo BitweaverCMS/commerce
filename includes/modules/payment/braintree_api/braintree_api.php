@@ -15,6 +15,9 @@ require_once( BITCOMMERCE_PKG_CLASS_PATH.'CommercePluginPaymentCardBase.php' );
 
 class braintree_api extends CommercePluginPaymentCardBase {
 
+	// Module revision shown in the admin title. It belongs to the code, so it is not a stored setting.
+	const VERSION = '2.0';
+
     var $enableDebugging = false;
     var $order_pending_status = 1;
     var $_logLevel = 0;
@@ -27,6 +30,9 @@ class braintree_api extends CommercePluginPaymentCardBase {
     var $collectsCardDataOnsite = TRUE;
 
 	var $cards = array();
+
+	// Wallet tender chosen for this payment: 'applepay', 'googlepay', or empty for a typed card.
+	var $payment_wallet = NULL;
 
     /**
      * class constructor
@@ -47,7 +53,7 @@ class braintree_api extends CommercePluginPaymentCardBase {
 
 			// Set the title & description text based on the mode we're in
 			if( $gBitUser->isAdmin() ) {
-				$this->adminTitle .= ' (rev' . $this->getModuleConfigValue( '_VERSION' ). ')';
+				$this->adminTitle .= ' (rev' . self::VERSION . ')';
 				if ($this->getModuleConfigValue( '_SERVER' ) == 'sandbox') {
 					$this->title .= '<strong><span class="alert"> (sandbox active)</span></strong>';
 				}
@@ -202,6 +208,18 @@ class braintree_api extends CommercePluginPaymentCardBase {
 			$selection['fields'][2]['error'] = $_SESSION[$this->code.'_error']['date'];
 		}
 
+		// Wallets are offered only where the caller can finish them: TRUE when a page with the wallet pay
+		// button follows (checkout), 'inline' when the button belongs on this page in place of its submit.
+		if( !empty( $pDefaults['payment_wallets'] ) && ($tenderField = $this->getWalletTenderField( $pDefaults )) ) {
+			if( $this->getWalletTender( $_SESSION ) && !empty( $selection['fields'][1]['error'] ) ) {
+				// the card rows are hidden while a wallet is chosen, so its error is shown with the choice
+				$tenderField['error'] = $selection['fields'][1]['error'];
+				unset( $selection['fields'][1]['error'] );
+			}
+			array_unshift( $selection['fields'], $tenderField );
+			$this->loadWalletAssets();
+		}
+
         return $selection;
     }
 
@@ -212,6 +230,11 @@ class braintree_api extends CommercePluginPaymentCardBase {
 
         $confirmation = array('title' => '',
             'fields' => array());
+
+		if( $wallet = $this->getWalletTender( $pPaymentParams ) ) {
+			$confirmation['title'] = $this->getWalletTitle( $wallet );
+			return $confirmation;
+		}
 
 		if( isset( $pPaymentParams['payment_owner'] ) ) {
 			$confirmation['fields'][] = array('title' => $this->getModuleConfigValue( '_TEXT_CREDIT_CARD_FIRSTNAME' ), 'field' => $pPaymentParams['payment_owner']);
@@ -289,7 +312,9 @@ class braintree_api extends CommercePluginPaymentCardBase {
 		$result = new stdClass();
 		$result->errors = array();
 
-		if( self::verifyPayment ( $pOrder, $pPaymentParams, $pSessionParams ) ) {
+		$wallet = $this->getChargeWallet( $pPaymentParams );
+
+		if( self::verifyPayment ( $pOrder, $pPaymentParams, $pSessionParams ) && $this->verifyWalletCharge( $wallet, $pPaymentParams ) ) {
 
 			$logHash = $this->prepPayment( $pOrder, $pPaymentParams );
 			$logHash['payment_mode'] = 'charge';
@@ -326,13 +351,22 @@ class braintree_api extends CommercePluginPaymentCardBase {
 						// Process a new transaction
 						$transHash['amount'] = $pPaymentParams['payment_amount'];
 						$transHash['merchantAccountId'] = $this->getParameter( $this->mCurrencySupport, $pPaymentParams['payment_currency'] );
-						$transHash['creditCard'] = array(
-							'number' => $this->getPaymentNumber( $pPaymentParams ),
-							'expirationMonth' => $this->getParameter( $pPaymentParams, 'payment_expires_month' ),
-							'expirationYear' => $this->getParameter( $pPaymentParams, 'payment_expires_year' ),
-							'cardholderName' => $this->getPaymentOwner( $pPaymentParams ),
-							'cvv' => $this->payment_cvv
-						);
+						if( $wallet ) {
+							// Apple Pay / Google Pay: the card arrives as a single-use nonce from the browser
+							$transHash['paymentMethodNonce'] = trim( (string)$this->getParameter( $pPaymentParams, 'payment_nonce', '' ) );
+							if( $wallet == 'paypal' ) {
+								// a PayPal approval covers this one payment and cannot be kept for a later charge
+								$transHash['options']['storeInVaultOnSuccess'] = false;
+							}
+						} else {
+							$transHash['creditCard'] = array(
+								'number' => $this->getPaymentNumber( $pPaymentParams ),
+								'expirationMonth' => $this->getParameter( $pPaymentParams, 'payment_expires_month' ),
+								'expirationYear' => $this->getParameter( $pPaymentParams, 'payment_expires_year' ),
+								'cardholderName' => $this->getPaymentOwner( $pPaymentParams ),
+								'cvv' => $this->payment_cvv
+							);
+						}
 						$transHash['customer'] = array(
 							'firstName' => $pOrder->customer['firstname'],
 							'lastName' => $pOrder->customer['lastname'],
@@ -470,8 +504,21 @@ class braintree_api extends CommercePluginPaymentCardBase {
 						$pOrder->info['payment_number'] = substr($transHash['payment_number'], 0, 6) . str_repeat('X', (strlen($transHash['payment_number']) - 6)) . substr($transHash['payment_number'], -4);
 					}
 					
-					$logHash['payment_auth_code'] = $result->transaction->creditCardDetails->token;
-					$this->payment_type = $this->getModuleConfigValue( '_TEXT_TITLE' ) . '(' . $result->transaction->creditCardDetails->cardType . ')';
+					$cardDetails = $this->getTransactionCardDetails( $result->transaction );
+					$logHash['payment_auth_code'] = $cardDetails['token'];
+					$this->payment_type = $this->getModuleConfigValue( '_TEXT_TITLE' ) . '(' . $cardDetails['card_type'] . ')';
+					if( $wallet ) {
+						// no card was typed, so the payment row and the order take the card the wallet charged
+						$logHash['payment_type'] = $this->getWalletTitle( $wallet ) . ($cardDetails['card_type'] !== '' ? ' (' . $cardDetails['card_type'] . ')' : '');
+						$logHash['payment_number'] = $cardDetails['last4'] !== '' ? str_repeat( 'X', 12 ) . $cardDetails['last4'] : '';
+						$logHash['payment_expires'] = $cardDetails['expires'];
+						$logHash['payment_owner'] = $cardDetails['owner'] !== '' ? $cardDetails['owner'] : trim( $pOrder->billing['firstname'] . ' ' . $pOrder->billing['lastname'] );
+						foreach( array( 'payment_type', 'payment_number', 'payment_expires', 'payment_owner' ) as $infoKey ) {
+							$pOrder->info[$infoKey] = $logHash[$infoKey];
+						}
+						$this->payment_wallet = NULL;
+						unset( $_SESSION['payment_wallet'] );
+					}
 					$this->mPaymentStatus = 'Completed';
 					$this->avs = $result->transaction->avsPostalCodeResponseCode;
 					$this->cvv2 = $result->transaction->cvvResponseCode;
@@ -511,8 +558,14 @@ class braintree_api extends CommercePluginPaymentCardBase {
 						$this->mErrors['process_payment'] = $detailMessage !== '' ? $detailMessage : $gatewayMessage;
 					}
 
+					// A wallet nonce is single use and short lived; a retry needs a fresh authorization.
+					$nonceCode = ( $processorCode === '' && $gatewayRejection === '' ) ? $this->getNonceErrorCode( $result ) : '';
+					if( $nonceCode !== '' ) {
+						$this->mErrors['process_payment'] = tra( 'That payment authorization has expired or was already used. Review your order and pay again.' );
+					}
+
 					$logHash['payment_message'] = trim( $this->mErrors['process_payment'] );
-					$logHash['payment_result'] = $processorCode !== '' ? $processorCode : ( $gatewayRejection !== '' ? $gatewayRejection : 'Failure' );
+					$logHash['payment_result'] = $processorCode !== '' ? $processorCode : ( $gatewayRejection !== '' ? $gatewayRejection : ( $nonceCode !== '' ? $nonceCode : 'Failure' ) );
 				}
 			} catch (Exception $e) {
 				if( !($msg = $e->getMessage()) ) {
@@ -600,6 +653,9 @@ class braintree_api extends CommercePluginPaymentCardBase {
 		if( preg_match( '/^[12]\d+/', $code ) ) {
 			return 'customer';
 		}
+		if( in_array( $code, self::$mNonceErrorCodes, TRUE ) ) {
+			return 'customer';
+		}
 		return parent::classifyPaymentFailure( $pLogHash, $pErrors );
 	}
 
@@ -614,7 +670,7 @@ class braintree_api extends CommercePluginPaymentCardBase {
 		if( $pClass === 'infra' ) {
 			return 'infra';
 		}
-		if( $code === 'invalid' || preg_match( '/^8170[67]$/', $code ) ) {
+		if( $code === 'invalid' || preg_match( '/^8170[67]$/', $code ) || in_array( $code, self::$mNonceErrorCodes, TRUE ) ) {
 			return 'invalid';
 		}
 		return parent::paymentStatusForFailure( $pClass, $pLogHash, $pErrors );
@@ -639,11 +695,6 @@ class braintree_api extends CommercePluginPaymentCardBase {
 				'configuration_description' => 'Set the status of refunded orders to this value. <br /><strong>Recommended: Pending[1]</strong>',
 				'set_function' => "zen_cfg_pull_down_order_statuses(",
 				'use_function' => "zen_get_order_status_name",
-			),
-			$this->getModuleKeyTrunk().'_VERSION' => array(
-				'configuration_title' => 'Version',
-				'configuration_value' => '1.4.0',
-				'configuration_description' => 'Version installed',
 			),
 			$this->getModuleKeyTrunk().'_MERCHANTID' => array(
 				'configuration_title' => 'Merchant Key',
@@ -700,11 +751,349 @@ class braintree_api extends CommercePluginPaymentCardBase {
 				'configuration_description' => 'Would you like to automatically Submit for Settlement?  Setting to false will only authorize and not submit for settlement (also know as capture) the transaction',
 				'set_function' => "zen_cfg_select_option(array('true', 'false'), ",
 			),
+			$this->getModuleKeyTrunk().'_APPLE_PAY' => array(
+				'configuration_title' => 'Accept Apple Pay',
+				'configuration_value' => 'false',
+				'configuration_description' => 'Offer Apple Pay at checkout. Apple Pay has to be enabled in the Braintree control panel, and each store domain registered there with its domain association file in place.',
+				'set_function' => "zen_cfg_select_option(array('true', 'false'), ",
+			),
+			$this->getModuleKeyTrunk().'_GOOGLE_PAY' => array(
+				'configuration_title' => 'Accept Google Pay',
+				'configuration_value' => 'false',
+				'configuration_description' => 'Offer Google Pay at checkout. Google Pay has to be enabled in the Braintree control panel.',
+				'set_function' => "zen_cfg_select_option(array('true', 'false'), ",
+			),
+			$this->getModuleKeyTrunk().'_PAYPAL' => array(
+				'configuration_title' => 'Accept PayPal',
+				'configuration_value' => 'false',
+				'configuration_description' => 'Offer PayPal at checkout. A PayPal business account has to be linked in the Braintree control panel.',
+				'set_function' => "zen_cfg_select_option(array('true', 'false'), ",
+			),
+			$this->getModuleKeyTrunk().'_GOOGLE_MERCHANT_ID' => array(
+				'configuration_title' => 'Google Pay Merchant ID',
+				'configuration_description' => 'Merchant ID from the Google Pay and Wallet Console. Required in production; leave empty for sandbox.',
+			),
+			$this->getModuleKeyTrunk().'_WALLET_PERMISSION' => array(
+				'configuration_title' => 'Wallet Permission',
+				'configuration_description' => '<strong>Ex: p_bitcommerce_admin</strong> When set, Apple Pay, Google Pay and PayPal are offered only to users with this permission, for testing before customers see them. Leave empty to offer them to everyone.',
+			),
+			$this->getModuleKeyTrunk().'_WALLET_DISPLAY_NAME' => array(
+				'configuration_title' => 'Wallet Display Name',
+				'configuration_description' => 'Name the Apple Pay and Google Pay sheets show beside the total. Leave empty to use the store name.',
+			),
 		) );
 
 		$ret[$this->getModuleKeyTrunk().'_PAYMENT_LIMIT_MAX']['configuration_value'] = '10000';
 		return $ret;
 	}
+
+	// {{{ Apple Pay, Google Pay and PayPal
+	// A wallet is a tender of this module, not a module of its own: payment_wallet names it and
+	// payment_nonce carries the card or PayPal approval for one charge. Refunds stay on the ordinary path.
+
+	// Braintree validation codes for a nonce that was already used, is unknown or expired, or is locked.
+	protected static $mNonceErrorCodes = array( '91564', '91565', '91566', '93504', '93505' );
+
+	private static $mWalletAssetsLoaded = FALSE;
+
+	protected function getSessionVars() {
+		// the nonce is deliberately absent: it is posted with the request that charges and never kept
+		return array_merge( parent::getSessionVars(), array( 'payment_wallet' ) );
+	}
+
+	public function getWalletTenders() {
+		global $gBitUser;
+		$ret = array();
+		// a permission limits the wallets to the users who hold it (staff testing ahead of customers)
+		$permission = trim( (string)$this->getModuleConfigValue( '_WALLET_PERMISSION' ) );
+		if( $this->isEnabled() && ($permission === '' || (is_object( $gBitUser ) && $gBitUser->hasPermission( $permission ))) ) {
+			if( $this->isModuleConfigActive( '_APPLE_PAY' ) ) {
+				$ret[] = 'applepay';
+			}
+			if( $this->isModuleConfigActive( '_GOOGLE_PAY' ) ) {
+				$ret[] = 'googlepay';
+			}
+			if( $this->isModuleConfigActive( '_PAYPAL' ) ) {
+				$ret[] = 'paypal';
+			}
+		}
+		return $ret;
+	}
+
+	public function getWalletTitle( $pWallet ) {
+		$titles = array( 'applepay' => 'Apple Pay', 'googlepay' => 'Google Pay', 'paypal' => 'PayPal' );
+		return BitBase::getParameter( $titles, $pWallet, '' );
+	}
+
+	// The enabled wallet named in $pPaymentParams, or '' for a typed card.
+	public function getWalletTender( $pPaymentParams ) {
+		$wallet = is_array( $pPaymentParams ) ? (string)BitBase::getParameter( $pPaymentParams, 'payment_wallet', '' ) : '';
+		return ( $wallet !== '' && in_array( $wallet, $this->getWalletTenders(), TRUE ) ) ? $wallet : '';
+	}
+
+	// The wallet a charge is made with. Charge parameters are the request merged with the session, and
+	// other entry points (drop ship, API) post a typed card: a reference transaction, or a typed card
+	// arriving without a nonce, is not a wallet payment whatever an earlier checkout left in the session.
+	protected function getChargeWallet( &$pPaymentParams ) {
+		$wallet = empty( $pPaymentParams['payment_ref_id'] ) ? $this->getWalletTender( $pPaymentParams ) : '';
+		if( $wallet && trim( (string)$this->getParameter( $pPaymentParams, 'payment_nonce', '' ) ) === '' && !empty( $pPaymentParams['payment_number'] ) ) {
+			$wallet = '';
+		}
+		if( !$wallet ) {
+			unset( $pPaymentParams['payment_wallet'] );
+		}
+		return $wallet;
+	}
+
+	public function verifyPayment( $pOrder, &$pPaymentParams, &$pSessionParams ) {
+		if( empty( $pPaymentParams['payment_ref_id'] ) && $this->getWalletTender( $pPaymentParams ) ) {
+			// There is no typed card to check; amount, currency and limits are still verified.
+			// Card fields from an earlier attempt are dropped so they leave the session too.
+			unset( $pSessionParams[$this->code.'_error'] );
+			foreach( parent::getSessionVars() as $cardVar ) {
+				unset( $pPaymentParams[$cardVar] );
+			}
+			return CommercePluginPaymentBase::verifyPayment( $pOrder, $pPaymentParams, $pSessionParams );
+		}
+		return parent::verifyPayment( $pOrder, $pPaymentParams, $pSessionParams );
+	}
+
+	// At the charge a wallet needs its nonce, and the total the sheet displayed has to be the total charged.
+	protected function verifyWalletCharge( $pWallet, &$pPaymentParams ) {
+		if( $pWallet ) {
+			$shownAmount = $this->getParameter( $pPaymentParams, 'payment_wallet_amount' );
+			if( trim( (string)$this->getParameter( $pPaymentParams, 'payment_nonce', '' ) ) === '' ) {
+				$this->mErrors['number'] = sprintf( tra( 'Your %s authorization was not received. Review your order and pay again.' ), $this->getWalletTitle( $pWallet ) );
+			} elseif( !is_numeric( $shownAmount ) || $this->formatWalletAmount( $shownAmount, $pPaymentParams['payment_currency'] ) !== $this->formatWalletAmount( $pPaymentParams['payment_amount'], $pPaymentParams['payment_currency'] ) ) {
+				$this->mErrors['number'] = sprintf( tra( 'Your order total changed after you authorized %s, so nothing was charged. Review your order and pay again.' ), $this->getWalletTitle( $pWallet ) );
+			}
+		}
+		return empty( $this->mErrors );
+	}
+
+	protected function formatWalletAmount( $pAmount, $pCurrency ) {
+		global $currencies;
+		return number_format( (float)$pAmount, (int)$currencies->get_decimal_places( $pCurrency ), '.', '' );
+	}
+
+	// Amount and currency the charge will use, taken from the same verifyPayment() the charge runs.
+	// Call after otProcess(), as CommerceOrder::process() does, so fees added by order totals are in.
+	protected function getWalletCharge( $pOrder, $pPaymentParams ) {
+		$ret = array();
+		$probeParams = array_merge( array_diff_key( $pPaymentParams, array_flip( array( 'charge_amount', 'charge_currency', 'payment_amount', 'payment_currency', 'currency_value' ) ) ), $_SESSION );
+		$probeSession = $_SESSION;
+		$priorErrors = $this->mErrors;
+		if( CommercePluginPaymentBase::verifyPayment( $pOrder, $probeParams, $probeSession ) && !empty( $probeParams['payment_amount'] ) ) {
+			$ret = array(
+				'amount' => $this->formatWalletAmount( $probeParams['payment_amount'], $probeParams['payment_currency'] ),
+				'currency' => $probeParams['payment_currency'],
+			);
+		}
+		$this->mErrors = $priorErrors;
+		return $ret;
+	}
+
+	// Client token for the browser SDK, scoped to the merchant account that will be charged.
+	public function getClientToken( $pCurrency ) {
+		$ret = NULL;
+		try {
+			if( $this->braintree_init() !== FALSE && ($merchantAccountId = $this->getParameter( $this->mCurrencySupport, $pCurrency )) ) {
+				$ret = Braintree_ClientToken::generate( array( 'merchantAccountId' => $merchantAccountId ) );
+			}
+		} catch( Exception $e ) {
+			bit_error_log( 'Braintree client token: '.get_class( $e ).' '.$e->getMessage() );
+		}
+		return $ret;
+	}
+
+	protected function getGoogleEnvironment() {
+		return $this->getModuleConfigValue( '_SERVER' ) == 'production' ? 'PRODUCTION' : 'TEST';
+	}
+
+	// Browser scripts for the wallet sheets, for this request only.
+	public function loadWalletAssets() {
+		global $gBitThemes;
+		if( !self::$mWalletAssetsLoaded && ($tenders = $this->getWalletTenders()) ) {
+			self::$mWalletAssetsLoaded = TRUE;
+			$sdkUrl = 'https://js.braintreegateway.com/web/3.111.0/js/';
+			$scripts = array( $sdkUrl.'client.min.js' );
+			if( in_array( 'applepay', $tenders ) ) {
+				$scripts[] = $sdkUrl.'apple-pay.min.js';
+				$scripts[] = 'https://applepay.cdn-apple.com/jsapi/1.latest/apple-pay-sdk.js';
+			}
+			if( in_array( 'googlepay', $tenders ) ) {
+				$scripts[] = $sdkUrl.'google-payment.min.js';
+				$scripts[] = 'https://pay.google.com/gp/p/js/pay.js';
+			}
+			if( in_array( 'paypal', $tenders ) ) {
+				// the PayPal SDK itself is loaded by this component when a PayPal button is drawn
+				$scripts[] = $sdkUrl.'paypal-checkout.min.js';
+			}
+			$scripts[] = BITCOMMERCE_PKG_PATH.'js/braintree_wallet.js';
+			$position = 620;
+			foreach( $scripts as $script ) {
+				$gBitThemes->loadJavascript( $script, FALSE, $position++, FALSE, FALSE );
+			}
+		}
+	}
+
+	// Credit Card / Apple Pay / Google Pay / PayPal beside the card form. A device wallet stays hidden
+	// until the browser script finds it usable on this device; PayPal needs no device support. $pOptions are the caller's selection() options:
+	// with payment_wallets 'inline' the pay button is part of this field, the amount is read from the
+	// form field named by payment_wallet_amount_field, and payment_wallet_submit (a CSS selector) names
+	// the page's own submit control, which the wallet button replaces while a wallet is chosen.
+	protected function getWalletTenderField( $pOptions = array() ) {
+		$ret = array();
+		if( $tenders = $this->getWalletTenders() ) {
+			$inline = ( BitBase::getParameter( $pOptions, 'payment_wallets' ) === 'inline' );
+			$payHtml = '';
+			if( $inline ) {
+				// inline pages charge in the store currency
+				$currency = $this->getDefaultCurrency();
+				if( !($request = $this->getWalletRequest( $currency )) ) {
+					return $ret;
+				}
+				$request['inline'] = TRUE;
+				$request['amountField'] = (string)BitBase::getParameter( $pOptions, 'payment_wallet_amount_field', 'payment_amount' );
+				$request['submitSelector'] = (string)BitBase::getParameter( $pOptions, 'payment_wallet_submit', '' );
+				$payHtml = $this->getWalletPayHtml( $request, '' );
+			}
+			$current = $this->getWalletTender( $_SESSION );
+			$config = array( 'tenders' => $tenders, 'googleEnvironment' => $this->getGoogleEnvironment() );
+			$html = '<div class="bt-tender" data-bt-tender="'.htmlspecialchars( json_encode( $config ), ENT_QUOTES ).'">'
+				.'<label class="radio-inline"><input type="radio" name="payment_wallet" value=""'.( $current === '' ? ' checked="checked"' : '' ).' /> '.tra( 'Credit Card' ).'</label>';
+			foreach( $tenders as $tender ) {
+				$html .= '<label class="radio-inline" data-wallet="'.$tender.'" style="display:none"><input type="radio" name="payment_wallet" value="'.$tender.'"'.( $current === $tender ? ' checked="checked"' : '' ).' disabled="disabled" /> '.$this->getWalletTitle( $tender ).'</label>';
+			}
+			if( !$inline ) {
+				$html .= '<p class="help-block bt-tender-note" style="display:none">'.tra( 'You will review your order on the next page and pay there.' ).'</p>';
+			}
+			$html .= $payHtml.'</div>';
+			$ret = array( 'title' => tra( 'Pay With' ), 'field' => $html );
+		}
+		return $ret;
+	}
+
+	// What the browser script needs to open a sheet in $pCurrency. Empty when the gateway gives no
+	// client token, in which case no wallet button is drawn.
+	protected function getWalletRequest( $pCurrency ) {
+		global $currencies;
+		$ret = array();
+		if( $clientToken = $this->getClientToken( $pCurrency ) ) {
+			$this->loadWalletAssets();
+			$storeCountry = zen_get_countries( STORE_COUNTRY );
+			$displayName = trim( (string)$this->getModuleConfigValue( '_WALLET_DISPLAY_NAME' ) );
+			$titles = array();
+			foreach( $this->getWalletTenders() as $tender ) {
+				$titles[$tender] = $this->getWalletTitle( $tender );
+			}
+			$ret = array(
+				'clientToken' => $clientToken,
+				'currency' => $pCurrency,
+				'decimals' => (int)$currencies->get_decimal_places( $pCurrency ),
+				'countryCode' => BitBase::getParameter( $storeCountry, 'countries_iso_code_2', 'US' ),
+				'displayName' => substr( $displayName !== '' ? $displayName : (string)$this->getCommerceConfig( 'STORE_NAME' ), 0, 64 ),
+				'googleEnvironment' => $this->getGoogleEnvironment(),
+				'googleMerchantId' => trim( (string)$this->getModuleConfigValue( '_GOOGLE_MERCHANT_ID' ) ),
+				// PayPal approves for the same action the sale takes
+				'paypalIntent' => $this->getModuleConfigValue( '_SETTLEMENT' ) == 'false' ? 'authorize' : 'capture',
+				'titles' => $titles,
+				// {wallet} is replaced in the browser with the wallet in use
+				'messages' => array(
+					'loading' => tra( 'Loading {wallet}...' ),
+					'unavailable' => tra( '{wallet} is not available in this browser or on this device.' ),
+					'failed' => tra( '{wallet} could not authorize the payment. Nothing was charged.' ),
+					'amount' => tra( 'There is no amount to pay yet.' ),
+					'processing' => tra( 'Processing payment...' ),
+				),
+			);
+		}
+		return $ret;
+	}
+
+	// The pay button block: nonce and displayed-amount fields, the button, a status line.
+	protected function getWalletPayHtml( $pRequest, $pFooterHtml = '' ) {
+		$inline = !empty( $pRequest['inline'] );
+		return '<div class="bt-wallet-pay'.( $inline ? ' bt-wallet-inline' : '' ).'" data-bt-wallet-pay="'.htmlspecialchars( json_encode( $pRequest ), ENT_QUOTES ).'"'.( $inline ? ' style="display:none"' : '' ).'>'
+			.'<input type="hidden" name="payment_nonce" value="" />'
+			.'<input type="hidden" name="payment_wallet_amount" value="'.htmlspecialchars( (string)BitBase::getParameter( $pRequest, 'amount', '' ), ENT_QUOTES ).'" />'
+			.'<div class="bt-wallet-button"></div>'
+			.'<p class="help-block bt-wallet-message" role="status"></p>'
+			.$pFooterHtml
+			.'</div>';
+	}
+
+	// Confirmation page: the wallet button that takes the place of the submit button.
+	// Empty for a typed card, so the page keeps its own button.
+	public function getSubmitHtml( $pOrder, $pPaymentParams ) {
+		$ret = '';
+		if( $wallet = $this->getWalletTender( $pPaymentParams ) ) {
+			$changeLink = '<a href="'.zen_href_link( FILENAME_CHECKOUT_PAYMENT, '', 'SSL' ).'">'.tra( 'Use a different payment method' ).'</a>';
+			$charge = $this->getWalletCharge( $pOrder, $pPaymentParams );
+			if( $charge && ($request = $this->getWalletRequest( $charge['currency'] )) ) {
+				$request['wallet'] = $wallet;
+				$request['amount'] = $charge['amount'];
+				$ret = $this->getWalletPayHtml( $request, '<p>'.$changeLink.'</p>' );
+			} else {
+				$ret = '<div class="alert alert-warning">'.sprintf( tra( '%s is not available right now.' ), $this->getWalletTitle( $wallet ) ).' '.$changeLink.'</div>';
+			}
+		}
+		return $ret;
+	}
+
+	// Token, card type, last four, MMYY expiry and holder of the card a transaction charged,
+	// from whichever detail block the gateway returned.
+	protected function getTransactionCardDetails( $pTransaction ) {
+		$ret = array( 'token' => NULL, 'card_type' => '', 'last4' => '', 'expires' => '', 'owner' => '' );
+		$details = NULL;
+		foreach( array( 'applePayCardDetails', 'androidPayCardDetails', 'paypalDetails', 'creditCardDetails' ) as $detailKey ) {
+			if( isset( $pTransaction->$detailKey ) && is_object( $pTransaction->$detailKey ) ) {
+				$details = $pTransaction->$detailKey;
+				break;
+			}
+		}
+		if( $details ) {
+			$read = function( $pKeys ) use ( $details ) {
+				foreach( $pKeys as $key ) {
+					if( isset( $details->$key ) && (string)$details->$key !== '' ) {
+						return (string)$details->$key;
+					}
+				}
+				return '';
+			};
+			if( ($token = $read( array( 'token' ) )) !== '' ) {
+				$ret['token'] = $token;
+			}
+			// Google reports the customer's own card as the source card; the virtual card is the device token
+			// the gateway prefixes a wallet card type with the wallet name ("Apple Pay - Visa")
+			$ret['card_type'] = trim( preg_replace( '/^(Apple|Google|Android) Pay\s*-\s*/i', '', $read( array( 'sourceCardType', 'cardType', 'virtualCardType' ) ) ) );
+			$ret['last4'] = $read( array( 'sourceCardLast4', 'last4', 'virtualCardLast4' ) );
+			if( $ret['last4'] === '' && preg_match( '/(\d{4})\s*$/', $read( array( 'paymentInstrumentName', 'sourceDescription' ) ), $matches ) ) {
+				$ret['last4'] = $matches[1];
+			}
+			if( ($month = $read( array( 'expirationMonth' ) )) !== '' && ($year = $read( array( 'expirationYear' ) )) !== '' ) {
+				$ret['expires'] = str_pad( $month, 2, '0', STR_PAD_LEFT ).substr( $year, -2 );
+			}
+			$ret['owner'] = $read( array( 'cardholderName' ) );
+			if( $ret['owner'] === '' && ($payerEmail = $read( array( 'payerEmail' ) )) !== '' ) {
+				// PayPal: there is no card, the payer's PayPal identity is what staff reconcile against
+				$ret['owner'] = substr( trim( $read( array( 'payerFirstName' ) ).' '.$read( array( 'payerLastName' ) ).' '.$payerEmail ), 0, 64 );
+			}
+		}
+		return $ret;
+	}
+
+	protected function getNonceErrorCode( $pResult ) {
+		if( isset( $pResult->errors ) && is_object( $pResult->errors ) && method_exists( $pResult->errors, 'deepAll' ) ) {
+			foreach( $pResult->errors->deepAll() as $error ) {
+				if( in_array( (string)$error->code, self::$mNonceErrorCodes, TRUE ) ) {
+					return (string)$error->code;
+				}
+			}
+		}
+		return '';
+	}
+	// }}}
 
     /**
      * Initialize the Braintree object for communication to the processing gateways

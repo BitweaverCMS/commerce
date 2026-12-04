@@ -159,6 +159,69 @@ Staff inspect the log at `admin/payment_failures.php`. Do not call
 declines. Card-base does not validate CVV length locally; Payflow may return
 “CVV must be 4 digits…” as a customer field error (RESULT 7).
 
+**Apple Pay, Google Pay and PayPal** are tenders of `braintree_api`, not
+modules: `payment_method` stays `braintree_api`, so refunds, voids and
+re-charges use the ordinary paths. `MODULE_PAYMENT_BRAINTREE_API_APPLE_PAY`
+/ `_GOOGLE_PAY` / `_PAYPAL` (`true` / `false`) turn them on;
+`_GOOGLE_MERCHANT_ID` is needed in production only, `_WALLET_DISPLAY_NAME`
+defaults to the store name. `_WALLET_PERMISSION`, when set, offers the
+tenders only to users holding that permission (staff testing on a live
+store); empty offers them to everyone. The module revision in the admin title is the
+class constant `braintree_api::VERSION`, not a stored setting; a new config
+key reaches an installed module through **Fix** on the admin modules page.
+
+- A page opts in through `selection()` options; without them the module
+  renders the card form only (drop ship, the API). The card fieldset then
+  starts with a `payment_wallet` choice: empty for a typed card,
+  `applepay`, `googlepay`, `paypal`. `js/braintree_wallet.js` reveals a
+  device wallet only when the device has it (PayPal always) and disables
+  the card inputs while one is chosen.
+  The script lives in `js/` because `includes/` is denied to HTTP.
+  - `'payment_wallets' => TRUE` (`checkout_payment`): the pay button comes on
+    the next page, through `getSubmitHtml()`.
+  - `'payment_wallets' => 'inline'` (`invoices`): the pay button is part of
+    the field and replaces the page's submit while a wallet is chosen.
+    `payment_wallet_amount_field` names the form field the sheet amount is
+    read from, `payment_wallet_submit` is a CSS selector for the submit to
+    hide. Inline pages charge in the store currency, and the page costs one
+    client-token request to the gateway per render while a wallet is on.
+- `payment_wallet` is a session var, cleared by a successful wallet charge;
+  `payment_nonce` never is one. The nonce is posted with the request that
+  charges.
+- `getSubmitHtml( $pOrder, $pPaymentParams )` is an optional payment plugin
+  hook (base returns `''`). Non-empty output replaces the confirmation
+  page's submit button. `braintree_api` returns the wallet button there,
+  with a client token for the merchant account of the charge currency. Call
+  it after `otProcess()`: the amount comes from the same `verifyPayment()`
+  the charge runs, and order-total fees have to be in.
+- At the charge, `payment_wallet_amount` (the total the sheet showed) must
+  equal `payment_amount`, else nothing is charged and the customer pays
+  again. A missing, used or expired nonce (Braintree 91564 / 91565 / 91566)
+  is a customer failure with status `invalid`, not an infra alert.
+- Charge parameters are the request merged with the session. A typed card
+  arriving without a nonce, or a `payment_ref_id`, is never a wallet
+  payment, whatever an earlier checkout left in the session
+  (`getChargeWallet()`); drop ship, the API and the invoices page rely on it.
+- The payment row stores `payment_type` `Apple Pay (Visa)`, the masked last
+  four, and the vault token in `payment_auth_code` when the gateway returns
+  one.
+- PayPal uses Braintree's `paypal-checkout` component in the one-time
+  `checkout` flow, with intent `capture` or `authorize` following
+  `_SETTLEMENT`. The sale is sent with `storeInVaultOnSuccess` off, so a
+  PayPal order has no `payment_auth_code` and cannot take an additional
+  charge; refunds work. The row has `payment_type` `PayPal`, no number, and
+  the payer's name and PayPal email in `payment_owner`. A Braintree sandbox
+  whose client token reports `paypal.environment` `offline` has no linked
+  PayPal sandbox account, and the button reports PayPal as unavailable.
+
+`CommercePaymentManager::payInvoice()` (the invoices page) writes payment
+rows and reduces `amount_due`. For a user without `p_bitcommerce_admin` it
+returns an error before any row is written unless the posted
+`payment_method` is an active module whose `collectsPayment()` is TRUE.
+`manual`, an empty or unknown method, and a deferring module
+(`purchase_order` returns FALSE) are administrator-only there. A new module
+that records a promise to pay must override `collectsPayment()`.
+
 ### Shipping
 
 Shipping adapters receive an order-derived shipment description. Eligibility,

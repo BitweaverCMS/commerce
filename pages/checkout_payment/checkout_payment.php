@@ -93,7 +93,8 @@ if( isset( $_REQUEST['change_address'] ) || empty( $gBitCustomer->mCart->billing
 	require( BITCOMMERCE_PKG_CLASS_PATH.'CommercePaymentManager.php' );
 	$paymentManager = new CommercePaymentManager();
 	echo $paymentManager->javascript_validation(); 
-	$gBitSmarty->assign( 'paymentSelection', $paymentManager->selection() );
+	// this checkout continues to the confirmation page, which can finish a wallet payment
+	$gBitSmarty->assign( 'paymentSelection', $paymentManager->selection( array( 'payment_wallets' => TRUE ) ) );
 
 	require_once(DIR_FS_MODULES . 'require_languages.php');
 
