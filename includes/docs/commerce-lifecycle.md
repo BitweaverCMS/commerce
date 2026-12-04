@@ -159,10 +159,10 @@ Staff inspect the log at `admin/payment_failures.php`. Do not call
 declines. Card-base does not validate CVV length locally; Payflow may return
 “CVV must be 4 digits…” as a customer field error (RESULT 7).
 
-**Apple Pay, Google Pay and PayPal** are tenders of `braintree_api`, not
-modules: `payment_method` stays `braintree_api`, so refunds, voids and
+**Apple Pay, Google Pay, PayPal and Venmo** are tenders of `braintree_api`,
+not modules: `payment_method` stays `braintree_api`, so refunds, voids and
 re-charges use the ordinary paths. `MODULE_PAYMENT_BRAINTREE_API_APPLE_PAY`
-/ `_GOOGLE_PAY` / `_PAYPAL` (`true` / `false`) turn them on;
+/ `_GOOGLE_PAY` / `_PAYPAL` / `_VENMO` (`true` / `false`) turn them on;
 `_GOOGLE_MERCHANT_ID` is needed in production only, `_WALLET_DISPLAY_NAME`
 defaults to the store name. `_WALLET_PERMISSION`, when set, offers the
 tenders only to users holding that permission (staff testing on a live
@@ -173,9 +173,9 @@ key reaches an installed module through **Fix** on the admin modules page.
 - A page opts in through `selection()` options; without them the module
   renders the card form only (drop ship, the API). The card fieldset then
   starts with a `payment_wallet` choice: empty for a typed card,
-  `applepay`, `googlepay`, `paypal`. `js/braintree_wallet.js` reveals a
-  device wallet only when the device has it (PayPal always) and disables
-  the card inputs while one is chosen.
+  `applepay`, `googlepay`, `paypal`, `venmo`. `js/braintree_wallet.js`
+  reveals a device wallet only when the device has it (PayPal and Venmo
+  always) and disables the card inputs while one is chosen.
   The script lives in `js/` because `includes/` is denied to HTTP.
   - `'payment_wallets' => TRUE` (`checkout_payment`): the pay button comes on
     the next page, through `getSubmitHtml()`.
@@ -192,6 +192,16 @@ key reaches an installed module through **Fix** on the admin modules page.
   hook (base returns `''`). Non-empty output replaces the confirmation
   page's submit button. `braintree_api` returns the wallet button there,
   with a client token for the merchant account of the charge currency. Call
+  The choice is drawn as tiles (`getWalletTenderOption()`): a radio button
+  under each provider's own artwork from `images/payment/`. Those files are
+  unmodified copies of what the provider publishes (Apple's mark from its
+  Apple Pay marketing download; the Google Pay, PayPal and Venmo logos as
+  their owners serve them for web buttons); `card.svg` is drawn for this
+  package. Replace one with the provider's current file; never redraw it.
+  The pay step itself uses each provider's own button (Apple's
+  `apple-pay-button`, Google's `createButton()`, PayPal's `Buttons()`);
+  Venmo publishes no button script, so its button is Venmo blue with the
+  same logo file.
   it after `otProcess()`: the amount comes from the same `verifyPayment()`
   the charge runs, and order-total fees have to be in.
 - At the charge, `payment_wallet_amount` (the total the sheet showed) must
@@ -228,6 +238,16 @@ Shipping adapters receive an order-derived shipment description. Eligibility,
 origin/destination, cutoff, handling, weight, dimensions, currency, and tax can
 affect quotes. Keep quoting free of durable shipment side effects;
 `createShipment()` is a separate operation.
+- Venmo pays in US dollars only: `getOfferedTenders( $pCurrency )` leaves
+  it out of the choice for any other charge currency, and the charge
+  refuses it. It uses Braintree's `venmo` component with
+  `paymentMethodUsage` `single_use`, `allowDesktop` (a code to scan on a
+  computer) and `requireManualReturn`: the customer approves in the Venmo
+  app and comes back to the page, which waits for the result, because the
+  confirmation page is the result of a form post and cannot be reopened by
+  a return link. `_VENMO_PROFILE_ID` selects the business profile. Like
+  PayPal it is not vaulted; the row has `payment_type` `Venmo` and the
+  Venmo username in `payment_owner`.
 
 `CommerceShipping::quote()` splits a shipment into `shipping_num_boxes` when
 cart weight exceeds `SHIPPING_MAX_WEIGHT`, then sets `shipping_weight_box` to

@@ -1,5 +1,5 @@
 /**
- * Apple Pay, Google Pay and PayPal for the Braintree payment module.
+ * Apple Pay, Google Pay, PayPal and Venmo for the Braintree payment module.
  *
  * Both entry points are driven by a data attribute the module writes:
  *   [data-bt-tender]      payment page: reveal the wallets this device can use beside the card form
@@ -123,6 +123,10 @@
 		if( tenders.indexOf( 'paypal' ) !== -1 ) {
 			// PayPal runs in any browser
 			reveal( 'paypal' );
+		}
+		if( tenders.indexOf( 'venmo' ) !== -1 ) {
+			// on a computer Venmo shows a code to scan with the phone; the pay button reports a browser it cannot use
+			reveal( 'venmo' );
 		}
 		if( tenders.indexOf( 'applepay' ) !== -1 && applePayAvailable() ) {
 			reveal( 'applepay' );
@@ -352,6 +356,73 @@
 			} );
 		}
 
+		function startVenmo( pClient, pBox ) {
+			if( !braintree.venmo ) {
+				throw new Error( 'Venmo is not available' );
+			}
+			var options = {
+				client: pClient,
+				// a computer shows a code to scan with the phone
+				allowDesktop: true,
+				// one payment, not a stored Venmo account
+				paymentMethodUsage: 'single_use',
+				// the customer comes back to this page after approving in the Venmo app and the page waits
+				// for the result, rather than Venmo reopening the page (it is the result of a form post)
+				requireManualReturn: true
+			};
+			if( config.venmoProfileId ) {
+				options.profileId = config.venmoProfileId;
+			}
+			return braintree.venmo.create( options ).then( function( pVenmo ) {
+				if( !pVenmo.isBrowserSupported() ) {
+					throw new Error( 'Venmo does not support this browser' );
+				}
+				var button = document.createElement( 'button' );
+				button.type = 'button';
+				button.className = 'bt-venmo-button';
+				// "Pay with" followed by Venmo's own logo; the full wording stays as the accessible name
+				var label = messages.venmoButton || 'Pay with Venmo';
+				var parts = titles.venmo ? label.split( titles.venmo ) : [label];
+				if( config.venmoLogo && parts.length === 2 ) {
+					var logo = document.createElement( 'img' );
+					logo.src = config.venmoLogo;
+					logo.alt = '';
+					button.setAttribute( 'aria-label', label );
+					button.appendChild( document.createTextNode( parts[0].replace( /\s+$/, '' ) ) );
+					button.appendChild( logo );
+					if( parts[1] ) {
+						button.appendChild( document.createTextNode( parts[1] ) );
+					}
+				} else {
+					button.textContent = label;
+				}
+				button.addEventListener( 'click', function() {
+					if( submitted || !formReady() ) {
+						return;
+					}
+					var amount = currentAmount();
+					if( !amount ) {
+						fail( 'amount' );
+						return;
+					}
+					button.disabled = true;
+					say( text( 'venmoWaiting' ) );
+					pVenmo.tokenize().then( function( pPayload ) {
+						finish( pPayload.nonce, amount );
+					} ).catch( function( pError ) {
+						button.disabled = false;
+						// closing Venmo or its code is not a failure
+						if( pError && /^VENMO_(APP_|DESKTOP_)?CANCELED$/.test( pError.code || '' ) ) {
+							say( '' );
+						} else {
+							fail( 'failed', pError );
+						}
+					} );
+				} );
+				pBox.appendChild( button );
+			} );
+		}
+
 		// Draw (once) and show the button for one wallet.
 		function mount( pWallet ) {
 			var wallet;
@@ -375,7 +446,10 @@
 				if( pWallet === 'applepay' ) {
 					return startApplePay( pClient, box );
 				}
-				return pWallet === 'paypal' ? startPayPal( pClient, box ) : startGooglePay( pClient, box );
+				if( pWallet === 'paypal' ) {
+					return startPayPal( pClient, box );
+				}
+				return pWallet === 'venmo' ? startVenmo( pClient, box ) : startGooglePay( pClient, box );
 			} ).then( function() {
 				if( activeWallet === pWallet ) {
 					say( '' );

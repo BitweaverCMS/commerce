@@ -354,8 +354,8 @@ class braintree_api extends CommercePluginPaymentCardBase {
 						if( $wallet ) {
 							// Apple Pay / Google Pay: the card arrives as a single-use nonce from the browser
 							$transHash['paymentMethodNonce'] = trim( (string)$this->getParameter( $pPaymentParams, 'payment_nonce', '' ) );
-							if( $wallet == 'paypal' ) {
-								// a PayPal approval covers this one payment and cannot be kept for a later charge
+							if( $wallet == 'paypal' || $wallet == 'venmo' ) {
+								// a PayPal or Venmo approval covers this one payment and cannot be kept for a later charge
 								$transHash['options']['storeInVaultOnSuccess'] = false;
 							}
 						} else {
@@ -769,6 +769,16 @@ class braintree_api extends CommercePluginPaymentCardBase {
 				'configuration_description' => 'Offer PayPal at checkout. A PayPal business account has to be linked in the Braintree control panel.',
 				'set_function' => "zen_cfg_select_option(array('true', 'false'), ",
 			),
+			$this->getModuleKeyTrunk().'_VENMO' => array(
+				'configuration_title' => 'Accept Venmo',
+				'configuration_value' => 'false',
+				'configuration_description' => 'Offer Venmo at checkout, for payments in US dollars. Venmo has to be enabled in the Braintree control panel.',
+				'set_function' => "zen_cfg_select_option(array('true', 'false'), ",
+			),
+			$this->getModuleKeyTrunk().'_VENMO_PROFILE_ID' => array(
+				'configuration_title' => 'Venmo Profile ID',
+				'configuration_description' => 'Venmo business profile to pay, from the Braintree control panel. Leave empty to use the default profile.',
+			),
 			$this->getModuleKeyTrunk().'_GOOGLE_MERCHANT_ID' => array(
 				'configuration_title' => 'Google Pay Merchant ID',
 				'configuration_description' => 'Merchant ID from the Google Pay and Wallet Console. Required in production; leave empty for sandbox.',
@@ -787,7 +797,7 @@ class braintree_api extends CommercePluginPaymentCardBase {
 		return $ret;
 	}
 
-	// {{{ Apple Pay, Google Pay and PayPal
+	// {{{ Apple Pay, Google Pay, PayPal and Venmo
 	// A wallet is a tender of this module, not a module of its own: payment_wallet names it and
 	// payment_nonce carries the card or PayPal approval for one charge. Refunds stay on the ordinary path.
 
@@ -816,13 +826,27 @@ class braintree_api extends CommercePluginPaymentCardBase {
 			if( $this->isModuleConfigActive( '_PAYPAL' ) ) {
 				$ret[] = 'paypal';
 			}
+			if( $this->isModuleConfigActive( '_VENMO' ) ) {
+				$ret[] = 'venmo';
+			}
 		}
 		return $ret;
 	}
 
 	public function getWalletTitle( $pWallet ) {
-		$titles = array( 'applepay' => 'Apple Pay', 'googlepay' => 'Google Pay', 'paypal' => 'PayPal' );
+		$titles = array( 'applepay' => 'Apple Pay', 'googlepay' => 'Google Pay', 'paypal' => 'PayPal', 'venmo' => 'Venmo' );
 		return BitBase::getParameter( $titles, $pWallet, '' );
+	}
+
+	// The enabled tenders a page can offer for a charge in $pCurrency. Venmo pays in US dollars only.
+	public function getOfferedTenders( $pCurrency ) {
+		$ret = array();
+		foreach( $this->getWalletTenders() as $tender ) {
+			if( $tender != 'venmo' || $pCurrency == 'USD' ) {
+				$ret[] = $tender;
+			}
+		}
+		return $ret;
 	}
 
 	// The enabled wallet named in $pPaymentParams, or '' for a typed card.
@@ -862,7 +886,9 @@ class braintree_api extends CommercePluginPaymentCardBase {
 	protected function verifyWalletCharge( $pWallet, &$pPaymentParams ) {
 		if( $pWallet ) {
 			$shownAmount = $this->getParameter( $pPaymentParams, 'payment_wallet_amount' );
-			if( trim( (string)$this->getParameter( $pPaymentParams, 'payment_nonce', '' ) ) === '' ) {
+			if( !in_array( $pWallet, $this->getOfferedTenders( $pPaymentParams['payment_currency'] ), TRUE ) ) {
+				$this->mErrors['number'] = sprintf( tra( '%s cannot pay in %s. Choose another payment method.' ), $this->getWalletTitle( $pWallet ), $pPaymentParams['payment_currency'] );
+			} elseif( trim( (string)$this->getParameter( $pPaymentParams, 'payment_nonce', '' ) ) === '' ) {
 				$this->mErrors['number'] = sprintf( tra( 'Your %s authorization was not received. Review your order and pay again.' ), $this->getWalletTitle( $pWallet ) );
 			} elseif( !is_numeric( $shownAmount ) || $this->formatWalletAmount( $shownAmount, $pPaymentParams['payment_currency'] ) !== $this->formatWalletAmount( $pPaymentParams['payment_amount'], $pPaymentParams['payment_currency'] ) ) {
 				$this->mErrors['number'] = sprintf( tra( 'Your order total changed after you authorized %s, so nothing was charged. Review your order and pay again.' ), $this->getWalletTitle( $pWallet ) );
@@ -929,6 +955,9 @@ class braintree_api extends CommercePluginPaymentCardBase {
 				// the PayPal SDK itself is loaded by this component when a PayPal button is drawn
 				$scripts[] = $sdkUrl.'paypal-checkout.min.js';
 			}
+			if( in_array( 'venmo', $tenders ) ) {
+				$scripts[] = $sdkUrl.'venmo.min.js';
+			}
 			$scripts[] = BITCOMMERCE_PKG_PATH.'js/braintree_wallet.js';
 			$position = 620;
 			foreach( $scripts as $script ) {
@@ -944,12 +973,15 @@ class braintree_api extends CommercePluginPaymentCardBase {
 	// the page's own submit control, which the wallet button replaces while a wallet is chosen.
 	protected function getWalletTenderField( $pOptions = array() ) {
 		$ret = array();
-		if( $tenders = $this->getWalletTenders() ) {
-			$inline = ( BitBase::getParameter( $pOptions, 'payment_wallets' ) === 'inline' );
+		$inline = ( BitBase::getParameter( $pOptions, 'payment_wallets' ) === 'inline' );
+		// inline pages charge in the store currency; a checkout charges in the customer's when the gateway takes it
+		$currency = $this->getDefaultCurrency();
+		if( !$inline && ($sessionCurrency = BitBase::getParameter( $_SESSION, 'currency' )) && $this->isCurrencySupported( $sessionCurrency ) ) {
+			$currency = $sessionCurrency;
+		}
+		if( $tenders = $this->getOfferedTenders( $currency ) ) {
 			$payHtml = '';
 			if( $inline ) {
-				// inline pages charge in the store currency
-				$currency = $this->getDefaultCurrency();
 				if( !($request = $this->getWalletRequest( $currency )) ) {
 					return $ret;
 				}
@@ -959,11 +991,14 @@ class braintree_api extends CommercePluginPaymentCardBase {
 				$payHtml = $this->getWalletPayHtml( $request, '' );
 			}
 			$current = $this->getWalletTender( $_SESSION );
+			if( !in_array( $current, $tenders, TRUE ) ) {
+				$current = '';
+			}
 			$config = array( 'tenders' => $tenders, 'googleEnvironment' => $this->getGoogleEnvironment() );
-			$html = '<div class="bt-tender" data-bt-tender="'.htmlspecialchars( json_encode( $config ), ENT_QUOTES ).'">'
-				.'<label class="radio-inline"><input type="radio" name="payment_wallet" value=""'.( $current === '' ? ' checked="checked"' : '' ).' /> '.tra( 'Credit Card' ).'</label>';
+			$html = '<div class="bt-tender" role="radiogroup" aria-label="'.htmlspecialchars( tra( 'Pay With' ), ENT_QUOTES ).'" data-bt-tender="'.htmlspecialchars( json_encode( $config ), ENT_QUOTES ).'">'
+				.$this->getWalletTenderOption( '', $current === '' );
 			foreach( $tenders as $tender ) {
-				$html .= '<label class="radio-inline" data-wallet="'.$tender.'" style="display:none"><input type="radio" name="payment_wallet" value="'.$tender.'"'.( $current === $tender ? ' checked="checked"' : '' ).' disabled="disabled" /> '.$this->getWalletTitle( $tender ).'</label>';
+				$html .= $this->getWalletTenderOption( $tender, $current === $tender );
 			}
 			if( !$inline ) {
 				$html .= '<p class="help-block bt-tender-note" style="display:none">'.tra( 'You will review your order on the next page and pay there.' ).'</p>';
@@ -972,6 +1007,25 @@ class braintree_api extends CommercePluginPaymentCardBase {
 			$ret = array( 'title' => tra( 'Pay With' ), 'field' => $html );
 		}
 		return $ret;
+	}
+
+	// Address of the provider's own artwork for a tender; '' is the typed card.
+	protected function getWalletMarkUrl( $pTender ) {
+		$marks = array( '' => 'card.svg', 'applepay' => 'apple-pay-mark.svg', 'googlepay' => 'google-pay.svg', 'paypal' => 'paypal.svg', 'venmo' => 'venmo.svg' );
+		return BITCOMMERCE_PKG_URL.'images/payment/'.BitBase::getParameter( $marks, $pTender, 'card.svg' );
+	}
+
+	// One tile in the Pay With row: the provider's mark over its name, around a radio button that
+	// stays in the page for the keyboard and screen readers. A wallet starts hidden and disabled;
+	// the browser script reveals the ones this device can use.
+	protected function getWalletTenderOption( $pTender, $pChecked ) {
+		$title = $pTender ? $this->getWalletTitle( $pTender ) : tra( 'Credit Card' );
+		return '<label class="bt-tender-option"'.( $pTender ? ' data-wallet="'.$pTender.'" style="display:none"' : '' ).'>'
+			.'<input type="radio" name="payment_wallet" value="'.$pTender.'"'.( $pChecked ? ' checked="checked"' : '' ).( $pTender ? ' disabled="disabled"' : '' ).' />'
+			.'<span class="bt-tender-tile">'
+			.'<span class="bt-tender-mark bt-tender-mark-'.( $pTender ? $pTender : 'card' ).'"><img src="'.htmlspecialchars( $this->getWalletMarkUrl( $pTender ), ENT_QUOTES ).'" alt="" /></span>'
+			.'<span class="bt-tender-name">'.htmlspecialchars( $title ).'</span>'
+			.'</span></label>';
 	}
 
 	// What the browser script needs to open a sheet in $pCurrency. Empty when the gateway gives no
@@ -997,6 +1051,8 @@ class braintree_api extends CommercePluginPaymentCardBase {
 				'googleMerchantId' => trim( (string)$this->getModuleConfigValue( '_GOOGLE_MERCHANT_ID' ) ),
 				// PayPal approves for the same action the sale takes
 				'paypalIntent' => $this->getModuleConfigValue( '_SETTLEMENT' ) == 'false' ? 'authorize' : 'capture',
+				'venmoProfileId' => trim( (string)$this->getModuleConfigValue( '_VENMO_PROFILE_ID' ) ),
+				'venmoLogo' => $this->getWalletMarkUrl( 'venmo' ),
 				'titles' => $titles,
 				// {wallet} is replaced in the browser with the wallet in use
 				'messages' => array(
@@ -1005,6 +1061,8 @@ class braintree_api extends CommercePluginPaymentCardBase {
 					'failed' => tra( '{wallet} could not authorize the payment. Nothing was charged.' ),
 					'amount' => tra( 'There is no amount to pay yet.' ),
 					'processing' => tra( 'Processing payment...' ),
+					'venmoButton' => tra( 'Pay with Venmo' ),
+					'venmoWaiting' => tra( 'Approve the payment in Venmo, then come back to this page.' ),
 				),
 			);
 		}
@@ -1030,7 +1088,7 @@ class braintree_api extends CommercePluginPaymentCardBase {
 		if( $wallet = $this->getWalletTender( $pPaymentParams ) ) {
 			$changeLink = '<a href="'.zen_href_link( FILENAME_CHECKOUT_PAYMENT, '', 'SSL' ).'">'.tra( 'Use a different payment method' ).'</a>';
 			$charge = $this->getWalletCharge( $pOrder, $pPaymentParams );
-			if( $charge && ($request = $this->getWalletRequest( $charge['currency'] )) ) {
+			if( $charge && in_array( $wallet, $this->getOfferedTenders( $charge['currency'] ), TRUE ) && ($request = $this->getWalletRequest( $charge['currency'] )) ) {
 				$request['wallet'] = $wallet;
 				$request['amount'] = $charge['amount'];
 				$ret = $this->getWalletPayHtml( $request, '<p>'.$changeLink.'</p>' );
@@ -1046,7 +1104,7 @@ class braintree_api extends CommercePluginPaymentCardBase {
 	protected function getTransactionCardDetails( $pTransaction ) {
 		$ret = array( 'token' => NULL, 'card_type' => '', 'last4' => '', 'expires' => '', 'owner' => '' );
 		$details = NULL;
-		foreach( array( 'applePayCardDetails', 'androidPayCardDetails', 'paypalDetails', 'creditCardDetails' ) as $detailKey ) {
+		foreach( array( 'applePayCardDetails', 'androidPayCardDetails', 'paypalDetails', 'venmoAccountDetails', 'creditCardDetails' ) as $detailKey ) {
 			if( isset( $pTransaction->$detailKey ) && is_object( $pTransaction->$detailKey ) ) {
 				$details = $pTransaction->$detailKey;
 				break;
@@ -1078,6 +1136,10 @@ class braintree_api extends CommercePluginPaymentCardBase {
 			if( $ret['owner'] === '' && ($payerEmail = $read( array( 'payerEmail' ) )) !== '' ) {
 				// PayPal: there is no card, the payer's PayPal identity is what staff reconcile against
 				$ret['owner'] = substr( trim( $read( array( 'payerFirstName' ) ).' '.$read( array( 'payerLastName' ) ).' '.$payerEmail ), 0, 64 );
+			}
+			if( $ret['owner'] === '' && ($venmoUser = $read( array( 'username' ) )) !== '' ) {
+				// Venmo: the payer's Venmo username
+				$ret['owner'] = substr( $venmoUser, 0, 64 );
 			}
 		}
 		return $ret;
