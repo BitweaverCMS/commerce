@@ -155,4 +155,13 @@ textarea.special-instructions:placeholder-shown {background-color: #fff;}
 .shopping-cart .cart-item {border-bottom:1px solid #eeeeee; }
 .shopping-cart .cart-item .cartproductname {font-weight:bold;font-size:1.25em; }
 .checkout-individual-item img {box-shadow: 0 0 7px rgba(0, 0, 0, 0.3); max-height:250px; margin-bottom: 1em;}
+/* Apple Pay / Google Pay / PayPal button in place of a submit button */
+.bt-wallet-pay	{max-width: 320px; margin: 0 auto 1em auto;}
+.bt-wallet-pay.bt-wallet-inline	{margin: 10px 0 0 0;}
+.bt-wallet-button	{min-height: 48px; margin-bottom: 10px;}
+.bt-wallet-button:empty	{display: none;}
+.bt-wallet-button apple-pay-button	{display: block; --apple-pay-button-width: 100%; --apple-pay-button-height: 48px; --apple-pay-button-border-radius: 4px; --apple-pay-button-padding: 0 12px;}
+.bt-wallet-button .bt-apple-pay-native	{display: block; width: 100%; height: 48px; border: 0; border-radius: 4px; cursor: pointer; -webkit-appearance: -apple-pay-button; -apple-pay-button-type: buy; -apple-pay-button-style: black;}
+.bt-wallet-button .gpay-card-info-container, .bt-wallet-button .gpay-button	{border-radius: 4px;}
+.bt-wallet-message:empty	{display: none;}
 /*Checkout CSS END*/

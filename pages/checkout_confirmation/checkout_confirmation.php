@@ -93,5 +93,7 @@ $order->otProcess( $_REQUEST, $_SESSION );
 $gBitSmarty->assign( 'formActionUrl', $paymentManager->get_form_action_url() );
 $gBitSmarty->assign( 'paymentModules', $paymentManager );
 $gBitSmarty->assign( 'paymentConfirmation', $paymentManager->confirmation( $_SESSION ) );
+// after otProcess(), so a module that shows the amount to charge sees the same total the charge will
+$gBitSmarty->assign( 'paymentSubmitHtml', $order->hasPaymentDue( $_SESSION ) ? $paymentManager->getSubmitHtml( $order, $_REQUEST ) : '' );
 
 print $gBitSmarty->fetch( 'bitpackage:bitcommerce/page_checkout_confirmation.tpl' );

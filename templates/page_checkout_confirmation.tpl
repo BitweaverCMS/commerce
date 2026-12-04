@@ -113,9 +113,13 @@
 <div class="row">
 	<div class="col-md-8 col-xs-12 mv-3 text-center">
 		{$paymentModules->process_button($smarty.session)}
+		{if $paymentSubmitHtml}
+			{$paymentSubmitHtml}
+		{else}
 		<div class="form-group submit">
 			<button id="payment-submit-btn" onclick='if( !this.form.reportValidity() ) return false; paymentSubmit(this.form); this.form.submit();' type="submit" class="btn btn-primary btn-lg" />{tr}Submit Order{/tr}</button>
 		</div>
+		{/if}
 	</div>
 </div>
 
