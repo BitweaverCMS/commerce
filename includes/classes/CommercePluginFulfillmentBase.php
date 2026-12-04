@@ -51,6 +51,12 @@ abstract class CommercePluginFulfillmentBase extends CommercePluginBase {
 		return $this->getModuleConfigValue( '_FULFILLMENT_DAYS', 5 );
 	}
 
+	// Business days to make an expedited order (module _EXPEDITE_TIME); NULL when this fulfiller does not expedite.
+	protected function getExpediteDays() {
+		$days = trim( (string)$this->getModuleConfigValue( '_EXPEDITE_TIME', '' ) );
+		return is_numeric( $days ) ? (int)$days : NULL;
+	}
+
 	// Intended to be overridden
 	// returns fraction 0..1 of the order that can be fulfilled through this plugin. Default 0.0 says none of the order can be fulfilled, 1.0 says entire order can be fulfilled
 	protected function getOrderCompletion( &$pOrderBase ) {
@@ -94,6 +100,7 @@ abstract class CommercePluginFulfillmentBase extends CommercePluginBase {
 			$ret['completion'] = count( $completion ) / count( $pOrderBase->contents );
 			$ret['priority'] = $this->getPriority( $pOrderBase, $completion );
 			$ret['ship_date'] = $this->getEstimatedShipDate( $pOrderBase );
+			$ret['expedite_days'] = $this->getExpediteDays();
 		}
 
 		return $ret;

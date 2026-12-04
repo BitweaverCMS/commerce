@@ -96,6 +96,21 @@ the shipping page stays put on it, and `verifyDeadline()` adds it as
 the customer wrote nothing), `after` starts `AFTER CHRISTMAS OK`, and the
 session choice is cleared.
 
+The choice is also checked against the shipping method. Fulfillers report
+`expedite_days` (module `_EXPEDITE_TIME`) in the origin hash;
+`CommerceShipping::quote()` adds `rush_delivery_date` to each method from
+`getChristmasRushArrival()`: expedite business days from today (one more
+after `CHRISTMAS_MODE_RUSH_CUTOFF`, HHMM, default 1200, or on a weekend or
+`BitDate::getHolidays()` day) plus the method's transit, business days from
+the quote's `ship_date` to its `delivery_date`. `quoteToHash()` keeps it in
+`$_SESSION['shipping']`. `getChristmasError()` rejects a Rush date before
+it, Rush when it is on or after the rush cutoff, and By Christmas when the
+method's `delivery_date` is after the deliver-by date. The shipping step
+re-checks after storing the chosen quote. In the template the quote radios
+carry `data-arrival` / `data-rush-arrival`; the date picker's first day and
+the row notes follow the selected method (later steps use the session
+shipping). A method without a delivery estimate is not limited.
+
 **Config rows written by SQL are not seen at once.** `CommerceSystem` is a
 `BitSingleton` kept in APCu (up to an hour) with `mConfig` and the constants
 it defines. An `INSERT` / `UPDATE` on `com_configuration` outside

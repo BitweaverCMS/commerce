@@ -42,9 +42,9 @@
 									<span class="inline-block pull-right">({$quotes[ix].methods[jx].transit_time})</span>
 								{/if}
 								{if empty($noradio) && ($smarty.section.ix.total > 1 || $smarty.section.jx.total > 1)}
-									<input type="radio" name="shipping_quote" value="{$quoteMethodId}" {if $checked}checked="checked"{/if}/>
+									<input type="radio" name="shipping_quote" value="{$quoteMethodId}" required data-arrival="{$quotes[ix].methods[jx].delivery_date|substr:0:10}" data-rush-arrival="{$quotes[ix].methods[jx].rush_delivery_date}" {if $checked}checked="checked"{/if}/>
 								{else}
-									<input type="hidden" name="shipping_quote" value="{$quoteMethodId}" />
+									<input type="hidden" name="shipping_quote" value="{$quoteMethodId}" data-arrival="{$quotes[ix].methods[jx].delivery_date|substr:0:10}" data-rush-arrival="{$quotes[ix].methods[jx].rush_delivery_date}" />
 								{/if}
 								{if $quotes[ix].booticon}
 									{booticon iname=$quotes[ix].booticon class="shipper-icon"}
@@ -66,6 +66,10 @@
 							{if $quotes[ix].methods[jx].delivery_date}
 								{assign var=deliveryDate value=$quotes[ix].methods[jx].delivery_date|strtotime+43200}
 								{tr}Estimated Arrival{/tr} <strong>{$deliveryDate|bit_long_date}</strong>
+								{if $quotes[ix].methods[jx].rush_delivery_date && $quotes[ix].methods[jx].rush_delivery_date < $quotes[ix].methods[jx].delivery_date|substr:0:10}
+									{assign var=rushDate value=$quotes[ix].methods[jx].rush_delivery_date|strtotime+43200}
+									<span class="rush-arrival">&nbsp;&bull; {tr}Rush{/tr}: <strong>{$rushDate|bit_long_date}</strong></span>
+								{/if}
 							{else}
 								<div>{tr}Exact delivery day cannot be estimated. Do not use if you are on a tight deadline.{/tr}</div>
 							{/if}

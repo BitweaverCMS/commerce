@@ -331,10 +331,102 @@ class CommerceShoppingCart extends CommerceOrderBase {
 			$choice = BitBase::getParameter( $pSessionParams, 'christmas_delivery' );
 			if( !in_array( $choice, array( 'before', 'rush', 'after' ), TRUE ) ) {
 				$ret = tra( 'Choose when you need this order: by Christmas, rush, or after Christmas.' );
-			} elseif( $choice == 'rush' ) {
-				$deadline = (string)BitBase::getParameter( $pSessionParams, 'deadline_date', '' );
-				if( $deadline === '' || $deadline >= self::getChristmasRushBefore() || $deadline < date( 'Y-m-d' ) ) {
-					$ret = tra( 'Rush delivery needs the date you need it by, before' ).' '.date( 'F j', strtotime( self::getChristmasRushBefore() ) ).'.';
+			} else {
+				// Shipping chosen so far ($_SESSION['shipping'], see CommerceShipping::quoteToHash)
+				$shipping = BitBase::getParameter( $pSessionParams, 'shipping' );
+				$shipping = is_array( $shipping ) ? $shipping : array();
+				$shipTitle = BitBase::getParameter( $shipping, 'title', tra( 'the selected shipping' ) );
+				$rushBefore = self::getChristmasRushBefore();
+				if( $choice == 'rush' ) {
+					$deadline = (string)BitBase::getParameter( $pSessionParams, 'deadline_date', '' );
+					$rushArrival = (string)BitBase::getParameter( $shipping, 'rush_delivery_date', '' );
+					if( $deadline === '' || $deadline >= $rushBefore || $deadline < date( 'Y-m-d' ) ) {
+						$ret = tra( 'Rush delivery needs the date you need it by, before' ).' '.date( 'F j', strtotime( $rushBefore ) ).'.';
+					} elseif( $rushArrival !== '' && $rushArrival >= $rushBefore ) {
+						$ret = tra( 'With' ).' '.$shipTitle.', '.tra( 'a Rush order cannot arrive before' ).' '.date( 'F j', strtotime( $rushBefore ) ).'. '.tra( 'Choose faster shipping, or By Christmas.' );
+					} elseif( $rushArrival !== '' && $deadline < $rushArrival ) {
+						$ret = tra( 'With' ).' '.$shipTitle.', '.tra( 'the earliest Rush delivery is' ).' '.date( 'l, F j', strtotime( $rushArrival ) ).'. '.tra( 'Choose that date or later, or faster shipping.' );
+					}
+				} elseif( $choice == 'before' ) {
+					$arrival = substr( (string)BitBase::getParameter( $shipping, 'delivery_date', '' ), 0, 10 );
+					$deliverBy = self::getChristmasDeliverBy();
+					if( $arrival !== '' && $arrival > $deliverBy ) {
+						$ret = tra( 'With' ).' '.$shipTitle.', '.tra( 'delivery is estimated for' ).' '.date( 'l, F j', strtotime( $arrival ) ).', '.tra( 'after' ).' '.date( 'F j', strtotime( $deliverBy ) ).'. '.tra( 'Choose Rush or faster shipping.' );
+					}
+				}
+			}
+		}
+		return $ret;
+	}
+
+	/**
+	* Rush order cutoff, HHMM: an order placed after CHRISTMAS_MODE_RUSH_CUTOFF (default 1200) starts production the next business day.
+	**/
+	public static function getChristmasRushCutoff() {
+		global $gCommerceSystem;
+		$cutoff = trim( (string)$gCommerceSystem->getConfig( 'CHRISTMAS_MODE_RUSH_CUTOFF', '1200' ) );
+		return preg_match( '/^\d{3,4}$/', $cutoff ) ? (int)$cutoff : 1200;
+	}
+
+	/**
+	* TRUE on a weekday that is not a holiday (BitDate::getHolidays).
+	**/
+	public static function isBusinessDay( $pDate ) {
+		$time = strtotime( substr( $pDate, 0, 10 ).' 12:00' );
+		$holidays = BitDate::getHolidays( date( 'Y', $time ) );
+		return date( 'N', $time ) < 6 && !isset( $holidays[date( 'Y-m-d', $time )] );
+	}
+
+	/**
+	* Y-m-d that is $pDays business days after $pDate.
+	**/
+	public static function addBusinessDays( $pDate, $pDays ) {
+		$time = strtotime( substr( $pDate, 0, 10 ).' 12:00' );
+		while( $pDays > 0 ) {
+			$time = strtotime( '+1 day', $time );
+			if( self::isBusinessDay( date( 'Y-m-d', $time ) ) ) {
+				$pDays--;
+			}
+		}
+		return date( 'Y-m-d', $time );
+	}
+
+	/**
+	* Business days after $pFrom up to and including $pTo (0 when $pTo is not later).
+	**/
+	public static function countBusinessDays( $pFrom, $pTo ) {
+		$ret = 0;
+		$time = strtotime( substr( $pFrom, 0, 10 ).' 12:00' );
+		$end = strtotime( substr( $pTo, 0, 10 ).' 12:00' );
+		while( $ret < 60 && ($time = strtotime( '+1 day', $time )) <= $end ) {
+			if( self::isBusinessDay( date( 'Y-m-d', $time ) ) ) {
+				$ret++;
+			}
+		}
+		return $ret;
+	}
+
+	/**
+	* Earliest arrival, Y-m-d, of a Rush (expedited) order for one shipping method: the fulfiller's
+	* expedite days ($pOrigin['expedite_days']) from today, one more after the rush cutoff or on a
+	* non-business day, plus the method's transit (business days from $pShipDate to $pDeliveryDate).
+	* NULL when the method has no delivery estimate. Never later than the normal $pDeliveryDate.
+	**/
+	public static function getChristmasRushArrival( $pOrigin, $pShipDate, $pDeliveryDate ) {
+		$ret = NULL;
+		$shipDate = !empty( $pShipDate ) ? $pShipDate : BitBase::getParameter( $pOrigin, 'ship_date' );
+		if( !empty( $pDeliveryDate ) && !empty( $shipDate ) ) {
+			$ret = substr( $pDeliveryDate, 0, 10 );
+			$expediteDays = BitBase::getParameter( $pOrigin, 'expedite_days' );
+			if( is_numeric( $expediteDays ) ) {
+				$today = date( 'Y-m-d' );
+				$days = (int)$expediteDays;
+				if( (int)date( 'Hi' ) > self::getChristmasRushCutoff() || !self::isBusinessDay( $today ) ) {
+					$days++;
+				}
+				$rushArrival = self::addBusinessDays( self::addBusinessDays( $today, $days ), self::countBusinessDays( $shipDate, $ret ) );
+				if( $rushArrival < $ret ) {
+					$ret = $rushArrival;
 				}
 			}
 		}

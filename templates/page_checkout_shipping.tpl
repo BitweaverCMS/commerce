@@ -49,7 +49,7 @@
 				<div class="ship-address-direct">
 					<p>{tr}Your order will be shipped to the following address:{/tr}</p>
 					{include file="bitpackage:bitcommerce/address_display_inc.tpl" address=$cartDelivery}
-<button class="btn btn-default btn-sm" name="change_address">{tr}Change{/tr} {booticon iname="fa-truck"}</button> 
+<button class="btn btn-default btn-sm" name="change_address" formnovalidate>{tr}Change{/tr} {booticon iname="fa-truck"}</button> 
 				{if $gBitUser->hasPermission('p_bitcommerce_dropship')}
 				<div class="pull-right text-right">
 					<a class="btn btn-info btn-sm" href="{$smarty.const.BITCOMMERCE_PKG_URL}dropship" title="{tr}Send this cart to several people, one order per address{/tr}">{booticon iname="fa-boxes-stacked"} {tr}Drop Ship to Multiple Addresses{/tr}</a>
@@ -57,7 +57,7 @@
 				{/if}
 				</div>
 			</fieldset>
-			{include file="bitpackage:bitcommerce/page_checkout_deadline_inc.tpl" deadline=$smarty.session.deadline_date}
+			{if !$christmasMode}{include file="bitpackage:bitcommerce/page_checkout_deadline_inc.tpl" deadline=$smarty.session.deadline_date}{/if}
 		</div>
 		<div class="col-md-6">
 			{fieldset legend="Order Comments"}
@@ -71,7 +71,7 @@
 	</div>
 	<div class="row">
 		{if $shippingModules}
-		<div class="col-md-12">
+		<div class="{if $christmasMode}col-sm-8{else}col-md-12{/if}">
 			<fieldset>
 			<legend>{tr}Select Shipping Method{/tr}</legend>
 			{if count( $quotes ) > 1}
@@ -89,6 +89,12 @@
 				{include file="bitpackage:bitcommerce/shipping_quotes_inc.tpl"}
 			{/if}
 			</fieldset>
+		</div>
+		{/if}
+		{if $christmasMode}
+		{* Christmas Mode: beside the shipping methods, since the dates it offers follow the method chosen. *}
+		<div class="{if $shippingModules}col-sm-4{else}col-md-12{/if}">
+			{include file="bitpackage:bitcommerce/page_checkout_deadline_inc.tpl" deadline=$smarty.session.deadline_date}
 		</div>
 		{/if}
 	</div>

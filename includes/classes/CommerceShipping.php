@@ -132,6 +132,12 @@ class CommerceShipping extends BitSingleton {
 								}
 								$quotes['origin'] = $quoteHash['origin'];
 								$quotes['methods'] = array_values( $quotes['methods'] ); // reindex $quotes['methods'] in case any were unset above
+								if( CommerceShoppingCart::isChristmasMode() ) {
+									// Christmas Mode: earliest Rush (expedited) arrival per method
+									foreach( array_keys( $quotes['methods'] ) as $j ) {
+										$quotes['methods'][$j]['rush_delivery_date'] = CommerceShoppingCart::getChristmasRushArrival( $quotes['origin'], BitBase::getParameter( $quotes, 'ship_date' ), BitBase::getParameter( $quotes['methods'][$j], 'delivery_date' ) );
+									}
+								}
 							}
 							$ret[] = $quotes;
 						}
@@ -166,7 +172,8 @@ class CommerceShipping extends BitSingleton {
 					'cost' => $cost,
 					'code' => !empty( $quote[0]['methods'][0]['code'] ) ? $quote[0]['methods'][0]['code'] : NULL,
 					'ship_date' => !empty( $quote[0]['methods'][0]['ship_date'] ) ? $quote[0]['methods'][0]['ship_date'] : NULL,
-					'delivery_date' => !empty( $quote[0]['methods'][0]['delivery_date'] ) ? $quote[0]['methods'][0]['delivery_date'] : NULL
+					'delivery_date' => !empty( $quote[0]['methods'][0]['delivery_date'] ) ? $quote[0]['methods'][0]['delivery_date'] : NULL,
+					'rush_delivery_date' => !empty( $quote[0]['methods'][0]['rush_delivery_date'] ) ? $quote[0]['methods'][0]['rush_delivery_date'] : NULL
 					);
 			}
 		}

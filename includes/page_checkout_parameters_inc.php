@@ -60,7 +60,13 @@ if( $christmasMode ) {
 	$gBitSmarty->assign( 'christmasRushOpen', $christmasRushOpen );
 	$gBitSmarty->assign( 'christmasRushDate', BitBase::getParameter( $_SESSION, 'christmas_delivery' ) == 'rush' ? BitBase::getParameter( $_SESSION, 'deadline_date' ) : '' );
 	$gBitSmarty->assign( 'christmasFeeLabel', $christmasFeeLabel );
-	// No preselected choice on the shipping step: the customer picks it fresh each checkout. Later steps show the choice made.
-	$gBitSmarty->assign( 'christmasDelivery', BitBase::getParameter( $_REQUEST, 'main_page' ) == 'checkout_shipping' ? '' : BitBase::getParameter( $_SESSION, 'christmas_delivery' ) );
+	// No preselected choice on the shipping step: the customer picks it fresh each checkout (kept only when the
+	// page is shown again after an error). Later steps show the choice made.
+	$gBitSmarty->assign( 'christmasDelivery', BitBase::getParameter( $_REQUEST, 'main_page' ) == 'checkout_shipping' ? (string)$postedChristmas : BitBase::getParameter( $_SESSION, 'christmas_delivery' ) );
+	// Arrival estimates of the shipping chosen so far; the shipping step reads them from the quote radios instead.
+	$christmasShipping = BitBase::getParameter( $_SESSION, 'shipping' );
+	$christmasShipping = is_array( $christmasShipping ) ? $christmasShipping : array();
+	$gBitSmarty->assign( 'christmasShipArrival', substr( (string)BitBase::getParameter( $christmasShipping, 'delivery_date', '' ), 0, 10 ) );
+	$gBitSmarty->assign( 'christmasShipRushArrival', (string)BitBase::getParameter( $christmasShipping, 'rush_delivery_date', '' ) );
 }
 $gBitSmarty->assign( 'christmasMode', $christmasMode );
