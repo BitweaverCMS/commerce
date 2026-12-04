@@ -132,7 +132,12 @@ eb( "BULK CSV not implemented", $_REQUEST, $_FILES );
 				}
 
 				if( !isset( $quote['error'] ) && $gCommerceShipping->quoteToSession( $quote ) ) {
-					zen_redirect(zen_href_link(FILENAME_CHECKOUT_PAYMENT));
+					if( $christmasError = CommerceShoppingCart::getChristmasError( $_SESSION ) ) {
+						// Christmas Mode: the chosen date cannot be met with this shipping method
+						$gBitSmarty->assign( 'errors', $christmasError );
+					} else {
+						zen_redirect(zen_href_link(FILENAME_CHECKOUT_PAYMENT));
+					}
 				} else {
 					$_SESSION['shipping_quote'] = '';
 					$_SESSION['shipping'] = array();
