@@ -379,7 +379,7 @@ class braintree_api extends CommercePluginPaymentCardBase {
 							'streetAddress' => $pOrder->billing['street_address'],
 							'extendedAddress' => $pOrder->billing['suburb'],
 							'locality' => $pOrder->billing['city'],
-							'region' => $pOrder->billing['state'],
+							'region' => $this->getGatewayRegion( $pOrder->billing ),
 							'postalCode' => $pOrder->billing['postcode'],
 							'countryCodeAlpha2' => $pOrder->billing['countries_iso_code_2']
 						);
@@ -389,7 +389,7 @@ class braintree_api extends CommercePluginPaymentCardBase {
 							'streetAddress' => $pOrder->delivery['street_address'],
 							'extendedAddress' => $pOrder->delivery['suburb'],
 							'locality' => $pOrder->delivery['city'],
-							'region' => $pOrder->delivery['state'],
+							'region' => $this->getGatewayRegion( $pOrder->delivery ),
 							'postalCode' => $pOrder->delivery['postcode'],
 							'countryCodeAlpha2' => $pOrder->delivery['countries_iso_code_2']
 						);
@@ -509,7 +509,7 @@ class braintree_api extends CommercePluginPaymentCardBase {
 					$this->payment_type = $this->getModuleConfigValue( '_TEXT_TITLE' ) . '(' . $cardDetails['card_type'] . ')';
 					if( $wallet ) {
 						// no card was typed, so the payment row and the order take the card the wallet charged
-						$logHash['payment_type'] = $this->getWalletTitle( $wallet ) . ($cardDetails['card_type'] !== '' ? ' (' . $cardDetails['card_type'] . ')' : '');
+						$logHash['payment_type'] = $this->getWalletPaymentType( $wallet, $cardDetails['card_type'] );
 						$logHash['payment_number'] = $cardDetails['last4'] !== '' ? str_repeat( 'X', 12 ) . $cardDetails['last4'] : '';
 						$logHash['payment_expires'] = $cardDetails['expires'];
 						$logHash['payment_owner'] = $cardDetails['owner'] !== '' ? $cardDetails['owner'] : trim( $pOrder->billing['firstname'] . ' ' . $pOrder->billing['lastname'] );
@@ -836,6 +836,35 @@ class braintree_api extends CommercePluginPaymentCardBase {
 	public function getWalletTitle( $pWallet ) {
 		$titles = array( 'applepay' => 'Apple Pay', 'googlepay' => 'Google Pay', 'paypal' => 'PayPal', 'venmo' => 'Venmo' );
 		return BitBase::getParameter( $titles, $pWallet, '' );
+	}
+
+	// State or province as the gateway wants it: the zone's code ("CA") when the address resolves
+	// to a zone, else the text as entered. PayPal refuses a US sale whose state is not two letters.
+	protected function getGatewayRegion( $pAddress ) {
+		$state = trim( (string)BitBase::getParameter( $pAddress, 'state', '' ) );
+		if( $countryId = BitBase::getParameter( $pAddress, 'countries_id', BitBase::getParameter( $pAddress, 'country_id' ) ) ) {
+			$zoneId = BitBase::getParameter( $pAddress, 'zone_id' );
+			return (string)zen_get_zone_code( $countryId, ( $zoneId ? $zoneId : $state ), $state );
+		}
+		return $state;
+	}
+
+	// Payment type logged for a wallet charge: the wallet, then the card it charged, e.g.
+	// "Apple Pay (Visa)". Installed payment tables hold as few as 20 characters in this column,
+	// so a card name that does not fit is shortened ("Apple Pay (MC)") and otherwise left off.
+	public function getWalletPaymentType( $pWallet, $pCardType ) {
+		$ret = $this->getWalletTitle( $pWallet );
+		$cardType = trim( (string)$pCardType );
+		if( $cardType !== '' ) {
+			$shortNames = array( 'mastercard' => 'MC', 'american express' => 'Amex' );
+			foreach( array( $cardType, BitBase::getParameter( $shortNames, strtolower( $cardType ) ) ) as $cardName ) {
+				if( $cardName && strlen( $ret.' ('.$cardName.')' ) <= 20 ) {
+					$ret .= ' ('.$cardName.')';
+					break;
+				}
+			}
+		}
+		return $ret;
 	}
 
 	// The enabled tenders a page can offer for a charge in $pCurrency. Venmo pays in US dollars only.

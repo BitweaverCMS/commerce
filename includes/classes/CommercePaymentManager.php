@@ -238,6 +238,31 @@ class CommercePaymentManager extends BitBase {
 	// }}}
 
 	// {{{ PAYMENT LOGGING
+	// A payment row is written after the gateway has answered, so text longer than its column
+	// must never stop the write: it is cut to the column and the cut is logged. Sizes are read
+	// from the table itself, because an installed table can be narrower than the schema file.
+	protected function fitPaymentColumns( &$pStoreHash ) {
+		static $sizes = NULL;
+		if( $sizes === NULL ) {
+			$sizes = array();
+			if( is_array( $columns = $this->mDb->MetaColumns( TABLE_ORDERS_PAYMENTS ) ) ) {
+				foreach( $columns as $column ) {
+					if( !empty( $column->name ) && in_array( $column->type, array( 'varchar', 'bpchar', 'char' ) ) && (int)$column->max_length > 0 ) {
+						$sizes[strtolower( $column->name )] = (int)$column->max_length;
+					}
+				}
+			}
+		}
+		if( is_array( $pStoreHash ) ) {
+			foreach( $pStoreHash as $colName => $value ) {
+				if( is_string( $value ) && isset( $sizes[$colName] ) && mb_strlen( $value ) > $sizes[$colName] ) {
+					bit_error_log( 'Payment row: '.$colName.' cut to '.$sizes[$colName].' characters', $value );
+					$pStoreHash[$colName] = mb_substr( $value, 0, $sizes[$colName] );
+				}
+			}
+		}
+	}
+
 	private function verifyOrdersPayment( &$pParamHash, $pOrder ) {
 		$ret = FALSE;
 
@@ -307,7 +332,7 @@ class CommercePaymentManager extends BitBase {
 			$pParamHash['payment_store']['address_street'] = $pParamHash['address_street_address'];
 		}
 
-		// No bounds checking yet
+		$this->fitPaymentColumns( $pParamHash['payment_store'] );
 		$ret = TRUE;
 
 		return $ret;
@@ -423,6 +448,7 @@ bit_error_log( $pParamHash, $this->mErrors );
 		} else {
 			$storeHash['user_id'] = (int)$storeHash['user_id'];
 			$storeHash['customers_id'] = (int)$storeHash['customers_id'];
+			$this->fitPaymentColumns( $storeHash );
 			$this->mDb->StartTrans();
 			$this->mDb->associateInsert( TABLE_ORDERS_PAYMENTS, $storeHash );
 			$this->mDb->CompleteTrans();
