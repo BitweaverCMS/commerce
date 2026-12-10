@@ -230,6 +230,15 @@ key reaches an installed module through **Fix** on the admin modules page.
 - The payment row stores `payment_type` `Apple Pay (Visa)`, the masked last
   four, and the vault token in `payment_auth_code` when the gateway returns
   one.
+  `getWalletPaymentType()` keeps `payment_type` within 20 characters, the
+  size the column has on installed databases (the schema file says more):
+  `MasterCard` becomes `MC`, `American Express` `Amex`, and a card name that
+  still does not fit is left off (`Google Pay`). Do not lengthen the label
+  without widening the column on every install.
+- `CommercePaymentManager::fitPaymentColumns()` cuts any text longer than
+  its real column (sizes read from the table) before a payment row is
+  written, and logs the cut. The row is written after the gateway has
+  answered, so a length error there would leave a charge with no record.
 - PayPal uses Braintree's `paypal-checkout` component in the one-time
   `checkout` flow, with intent `capture` or `authorize` following
   `_SETTLEMENT`. The sale is sent with `storeInVaultOnSuccess` off, so a

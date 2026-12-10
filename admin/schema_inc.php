@@ -836,7 +836,7 @@ BITCOMMERCE_INSTALL_PREFIX.'com_orders_payments' => "
   orders_payments_id I4 PRIMARY AUTO,
   customers_id I4 NOTNULL,
   user_id I4 NOTNULL,
-  customers_email X NOTNULL,
+  customers_email C(256) NOTNULL,
   ip_address C(39) NOTNULL,
   orders_id I4,
   is_success C(1) NOTNULL DEFAULT 'n',
