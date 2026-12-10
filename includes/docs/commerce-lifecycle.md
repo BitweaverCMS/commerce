@@ -105,7 +105,8 @@ requires `open`, because `getChristmasRushBefore()` is in the current year.
 In the closed phase checkout shows a notice ("Christmas delivery deadlines
 have passed…") with the estimated arrival of the chosen method, no choice and
 no deadline box; `page_checkout_parameters_inc.php` sets the session choice to
-`after` (comment `AFTER CHRISTMAS OK`) and clears `deadline_date`;
+`after` and clears `deadline_date` (no `AFTER CHRISTMAS OK` line: the
+customer did not choose it, and their own comment stays first);
 `getChristmasError()` returns nothing and `verifyDeadline()` skips the
 `isDeadlineRequired()` check. A posted `deadline_date` is ignored throughout
 Christmas Mode; only the admin order page sets one. `isChristmasExpediteOff()`
@@ -122,7 +123,7 @@ keeps its normal button. `getChristmasError()` is the one completeness test:
 the shipping page stays put on it, and `verifyDeadline()` adds it as
 `mErrors['deadline']['christmas']` on confirmation and process. At
 `checkout_process` a `before` or `rush` comment starts with 🎄 (alone when
-the customer wrote nothing), `after` starts `AFTER CHRISTMAS OK`, and the
+the customer wrote nothing), `after` starts `AFTER CHRISTMAS OK` (open phase only), and the
 session choice is cleared.
 
 The choice is also checked against the shipping method. Fulfillers report

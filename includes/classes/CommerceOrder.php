@@ -897,7 +897,8 @@ class CommerceOrder extends CommerceOrderBase {
 			$christmasDelivery = BitBase::getParameter( $pSessionParams, 'christmas_delivery' );
 			if( $christmasDelivery == 'before' || $christmasDelivery == 'rush' ) {
 				$this->info['comments'] = trim( "\u{1F384} ".trim( (string)$this->info['comments'] ) );
-			} elseif( $christmasDelivery == 'after' ) {
+			} elseif( $christmasDelivery == 'after' && CommerceShoppingCart::getChristmasPhase() == 'open' ) {
+				// Only a customer who picked After Christmas; after the last order day nobody chose it, so no line.
 				$this->info['comments'] = trim( "AFTER CHRISTMAS OK\n\n".$this->info['comments'] );
 			}
 		}
