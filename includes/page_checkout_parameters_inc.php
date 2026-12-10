@@ -12,7 +12,8 @@ if (DISPLAY_CONDITIONS_ON_CHECKOUT == 'true') {
 
 
 foreach( array( 'comments', 'deadline_date' ) as $formKey ) {
-	if( !empty( $_POST[$formKey] ) ) {
+	// In Christmas Mode the deadline comes only from the Christmas choice below; checkout shows no deadline box.
+	if( !empty( $_POST[$formKey] ) && !( $formKey == 'deadline_date' && CommerceShoppingCart::isChristmasMode() ) ) {
 		$_SESSION[$formKey] = zen_db_prepare_input($_POST[$formKey]);
 	}
 }
@@ -22,16 +23,27 @@ foreach( array( 'comments', 'deadline_date' ) as $formKey ) {
 //   rush   = a customer date before CHRISTMAS_MODE_RUSH_BEFORE; deadline_date = that date, and with
 //            CHRISTMAS_MODE_FEE=expedite the Expedited Processing fee (ot_expedite).
 //   after  = no deadline, no fee.
+// After CHRISTMAS_MODE_LAST_ORDER (phase 'closed') there is no choice: every order is after, with no deadline.
 global $gCommerceSystem, $gBitCustomer, $gBitSmarty, $currencies;
 $christmasMode = CommerceShoppingCart::isChristmasMode();
 if( $christmasMode ) {
+	$christmasPhase = CommerceShoppingCart::getChristmasPhase();
+	$christmasExpediteOff = CommerceShoppingCart::isChristmasExpediteOff();
 	$christmasDeliverBy = CommerceShoppingCart::getChristmasDeliverBy();
 	$christmasRushBefore = CommerceShoppingCart::getChristmasRushBefore();
-	$christmasRushOpen = date( 'Y-m-d' ) < $christmasRushBefore;
 	$christmasFee = CommerceShoppingCart::getChristmasFee();
-	$christmasExpedite = $christmasFee == 'expedite' && $gCommerceSystem->isConfigActive( 'MODULE_ORDER_TOTAL_EXPEDITE_STATUS' ) && $gBitCustomer->mCart->isExpeditable();
+	// Rush is offered before the cutoff, and with the expedite fee only for a cart the fee applies to.
+	$christmasRushOpen = CommerceShoppingCart::isChristmasRushOffered();
+	$christmasRushNotExpeditable = !$christmasRushOpen && $christmasPhase == 'open' && date( 'Y-m-d' ) < $christmasRushBefore && !( $christmasFee == 'expedite' && $christmasExpediteOff );
+	$christmasExpedite = $christmasFee == 'expedite' && !$christmasExpediteOff && $gCommerceSystem->isConfigActive( 'MODULE_ORDER_TOTAL_EXPEDITE_STATUS' ) && $gBitCustomer->mCart->isExpeditable();
 	$postedChristmas = BitBase::getParameter( $_POST, 'christmas_delivery' );
-	if( in_array( $postedChristmas, array( 'before', 'rush', 'after' ), TRUE ) ) {
+	if( $christmasPhase == 'closed' ) {
+		$_SESSION['christmas_delivery'] = 'after';
+		unset( $_SESSION['deadline_date'] );
+		if( $christmasExpediteOff ) {
+			$_SESSION['ot_expedite'] = 0;
+		}
+	} elseif( in_array( $postedChristmas, array( 'before', 'rush', 'after' ), TRUE ) ) {
 		$_SESSION['christmas_delivery'] = $postedChristmas;
 		if( $postedChristmas == 'before' ) {
 			$_SESSION['deadline_date'] = $christmasDeliverBy;
@@ -54,10 +66,13 @@ if( $christmasMode ) {
 	if( $christmasExpedite && defined( 'MODULE_ORDER_TOTAL_EXPEDITE_ORDER_FEE' ) ) {
 		$christmasFeeLabel = strpos( MODULE_ORDER_TOTAL_EXPEDITE_ORDER_FEE, '%' ) ? MODULE_ORDER_TOTAL_EXPEDITE_ORDER_FEE : $currencies->format( MODULE_ORDER_TOTAL_EXPEDITE_ORDER_FEE );
 	}
+	$gBitSmarty->assign( 'christmasPhase', $christmasPhase );
+	$gBitSmarty->assign( 'christmasExpediteOff', $christmasExpediteOff );
 	$gBitSmarty->assign( 'christmasDeliverBy', $christmasDeliverBy );
 	$gBitSmarty->assign( 'christmasRushBefore', $christmasRushBefore );
 	$gBitSmarty->assign( 'christmasRushLast', date( 'Y-m-d', strtotime( $christmasRushBefore.' -1 day' ) ) );
 	$gBitSmarty->assign( 'christmasRushOpen', $christmasRushOpen );
+	$gBitSmarty->assign( 'christmasRushNotExpeditable', $christmasRushNotExpeditable );
 	$gBitSmarty->assign( 'christmasRushDate', BitBase::getParameter( $_SESSION, 'christmas_delivery' ) == 'rush' ? BitBase::getParameter( $_SESSION, 'deadline_date' ) : '' );
 	$gBitSmarty->assign( 'christmasFeeLabel', $christmasFeeLabel );
 	// No preselected choice on the shipping step: the customer picks it fresh each checkout (kept only when the

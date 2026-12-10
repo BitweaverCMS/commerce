@@ -86,7 +86,36 @@ admin pages do not include the parameters file, so they keep the box.
 default 12-24), no fee; `rush` takes `christmas_rush_date`, kept only when
 it is today or later and before `getChristmasRushBefore()`
 (`CHRISTMAS_MODE_RUSH_BEFORE`, default 12-20; the card is hidden from that
-date on); `after` clears the deadline. With `CHRISTMAS_MODE_FEE` =
+date on); `after` clears the deadline. `isChristmasRushOffered()` decides
+whether the Rush card is shown at all: before the cutoff, and with
+`CHRISTMAS_MODE_FEE` = `expedite` only when `MODULE_ORDER_TOTAL_EXPEDITE_STATUS`
+is on and `isExpeditable()` holds for the whole cart (every item needs a
+fulfiller part with `has_expedite` = `y`; one calendar blocks Rush for the
+cart). Otherwise the box says Rush is not available for some items, the
+shipping quotes drop their Rush date, and `getChristmasError()` refuses a
+`rush` choice (one kept from before the cart changed, or posted by hand).
+Without this rule a non-expeditable cart got Rush with no fee.
+
+**After the last order day.** `getChristmasPhase()` is `off` outside the
+window, `closed` after `CHRISTMAS_MODE_LAST_ORDER` (MM-DD) through
+`CHRISTMAS_MODE_END`, else `open`; an empty Last Order Day means no closed
+phase. A day before `CHRISTMAS_MODE_START` counts as after (the January side
+of a window that wraps the new year, e.g. END `01-02`); the Rush test also
+requires `open`, because `getChristmasRushBefore()` is in the current year.
+In the closed phase checkout shows a notice ("Christmas delivery deadlines
+have passed…") with the estimated arrival of the chosen method, no choice and
+no deadline box; `page_checkout_parameters_inc.php` sets the session choice to
+`after` (comment `AFTER CHRISTMAS OK`) and clears `deadline_date`;
+`getChristmasError()` returns nothing and `verifyDeadline()` skips the
+`isDeadlineRequired()` check. A posted `deadline_date` is ignored throughout
+Christmas Mode; only the admin order page sets one. `isChristmasExpediteOff()`
+is TRUE from `CHRISTMAS_MODE_EXPEDITE_OFF` (MM-DD, same wrap rule) through END:
+`ot_expedite` then shows no line and charges nothing, and Rush is not offered.
+In the closed phase before that date the normal expedite button stays, titled
+"arrives after Christmas". Checkout assigns `$christmasPhase`, so a theme's
+checkout banner can follow the same dates.
+
+With `CHRISTMAS_MODE_FEE` =
 `expedite`, `ot_expedite` follows the choice (rush = fee, titled "Rush
 Delivery by <date>") and drops its add / remove button; with `none` it
 keeps its normal button. `getChristmasError()` is the one completeness test:
@@ -110,6 +139,27 @@ re-checks after storing the chosen quote. In the template the quote radios
 carry `data-arrival` / `data-rush-arrival`; the date picker's first day and
 the row notes follow the selected method (later steps use the session
 shipping). A method without a delivery estimate is not limited.
+
+The Rush date box takes what a customer types, not only `Y-m-d`:
+`parseRush()` in the template reads `12/18`, `12/18/2026`, `Dec 18`,
+`18 Dec` and the like (no year means this Christmas) and is also the date
+picker's `format.toValue`, so the calendar follows the typing. The picker
+runs with `forceParse` off because its own parser reads `12/18/2026` under
+`yyyy-mm-dd` as a year-12 date and then blanks the box on blur. `checkRush()`
+rewrites a readable date as `Y-m-d`, never erases one, and puts the reason
+(unreadable, before the earliest arrival, on or after the rush cutoff) in
+`.xmas-rush-error` and in the input's custom validity, which the shipping
+form and the confirmation `reportValidity()` both honour. While the method
+cannot arrive before the rush cutoff the date input is disabled and hidden
+(`.xmas-rush-off`) and the reason sits on the Rush radio; custom validity on
+a radio blocks the form even when another radio is chosen, so `checkRush()`
+clears both on every run. On the shipping step with no method chosen,
+choosing Rush shows "Choose a Shipping Method first." in place of the date
+box (`.xmas-rush-off`, input disabled); choosing a method then shows the box
+and opens the calendar when no date is in it yet. The required shipping
+radios are what hold the form there. The calendar is optional: without the picker
+script the box still works typed, and the server reads the post with
+`strtotime()`.
 
 **Config rows written by SQL are not seen at once.** `CommerceSystem` is a
 `BitSingleton` kept in APCu (up to an hour) with `mConfig` and the constants

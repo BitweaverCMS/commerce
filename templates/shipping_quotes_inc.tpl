@@ -66,7 +66,8 @@
 							{if $quotes[ix].methods[jx].delivery_date}
 								{assign var=deliveryDate value=$quotes[ix].methods[jx].delivery_date|strtotime+43200}
 								{tr}Estimated Arrival{/tr} <strong>{$deliveryDate|bit_long_date}</strong>
-								{if $quotes[ix].methods[jx].rush_delivery_date && $quotes[ix].methods[jx].rush_delivery_date < $quotes[ix].methods[jx].delivery_date|substr:0:10}
+								{* No Rush date when checkout does not offer Rush for this cart (CommerceShoppingCart::isChristmasRushOffered). *}
+								{if $christmasRushOpen !== false && $quotes[ix].methods[jx].rush_delivery_date && $quotes[ix].methods[jx].rush_delivery_date < $quotes[ix].methods[jx].delivery_date|substr:0:10}
 									{assign var=rushDate value=$quotes[ix].methods[jx].rush_delivery_date|strtotime+43200}
 									<span class="rush-arrival">&nbsp;&bull; {tr}Rush{/tr}: <strong>{$rushDate|bit_long_date}</strong></span>
 								{/if}

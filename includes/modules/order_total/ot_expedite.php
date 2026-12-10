@@ -51,9 +51,14 @@ class ot_expedite extends CommercePluginOrderTotalBase {
 		parent::process( $pPaymentParams, $pSessionParams );
 		global $gCommerceSystem, $currencies;
 
-		if( $this->isEnabled() ) {
-			// Christmas Mode with CHRISTMAS_MODE_FEE=expedite: the Christmas choice is the only control; rush = fee.
-			$christmasControl = CommerceShoppingCart::isChristmasMode() && CommerceShoppingCart::getChristmasFee() == 'expedite';
+		if( $this->isEnabled() && CommerceShoppingCart::isChristmasExpediteOff() ) {
+			// From CHRISTMAS_MODE_EXPEDITE_OFF through the end of Christmas Mode expediting is not offered: no line, no fee.
+			$this->setExpedite( FALSE );
+		} elseif( $this->isEnabled() ) {
+			// Christmas Mode with CHRISTMAS_MODE_FEE=expedite, until the last order day: the Christmas choice is the only control; rush = fee.
+			$christmasControl = CommerceShoppingCart::getChristmasPhase() == 'open' && CommerceShoppingCart::getChristmasFee() == 'expedite';
+			// After the last order day the normal button stays, saying it does not bring the order before Christmas.
+			$christmasClosed = CommerceShoppingCart::getChristmasPhase() == 'closed';
 			if( $this->mOrder->isExpeditable() ) {
 				if( $christmasControl ) {
 					$this->setExpedite( BitBase::getParameter( $pSessionParams, 'christmas_delivery' ) == 'rush' );
@@ -76,6 +81,9 @@ class ot_expedite extends CommercePluginOrderTotalBase {
 					$expediteTitle = "Add ";
 				}
 				$expediteTitle .= $this->title . ' ( '.$exepditeDisplay. ' )';
+				if( $christmasClosed ) {
+					$expediteTitle .= ' &mdash; '.tra( 'arrives after Christmas' );
+				}
 				if( $gCommerceSystem->getConfig( 'MODULE_ORDER_TOTAL_EXPEDITE_INFO_URL' )  ) {
 					$expediteTitle .= '<div class="small"><a href="'.MODULE_ORDER_TOTAL_EXPEDITE_INFO_URL.'">'.'Terms &amp; Conditions'.'</a></div>';
 				}
