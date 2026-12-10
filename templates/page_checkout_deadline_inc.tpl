@@ -1,4 +1,24 @@
-{if $christmasMode}
+{if $christmasMode && $christmasPhase == 'closed'}
+{* Christmas Mode after the last order day (CommerceShoppingCart::getChristmasPhase): no choice and no deadline box, only the notice. *}
+{fieldset legend="Christmas Delivery" class="xmas-closed"}
+	<div class="xmas-dates hidden" data-arrival="{$christmasShipArrival}"></div>
+	<p><strong>{tr}Christmas delivery deadlines have passed. Orders placed now will arrive after Christmas.{/tr}</strong></p>
+	<p class="xmas-closed-arrival"></p>
+{/fieldset}
+<script>
+/* Estimated arrival of the chosen shipping method: the quote radios on the shipping step, else the shipping already chosen. */
+(function() {
+	function showArrival() {
+		var $quote = $('input[type=radio][name=shipping_quote]:checked, input[type=hidden][name=shipping_quote]').first(),
+			src = $quote.length ? $quote : $('.xmas-closed .xmas-dates'),
+			arrival = String( src.data( 'arrival' ) || '' ), p = arrival.split( '-' );
+		$('.xmas-closed .xmas-closed-arrival').text( p.length == 3 ? '{tr}Estimated arrival with this shipping:{/tr} ' + new Date( p[0], p[1] - 1, p[2] ).toLocaleDateString( 'en-US', { weekday:'short', month:'short', day:'numeric' } ) : '' );
+	}
+	$( document ).on( 'change', 'input[name=shipping_quote]', showArrival );
+	$( showArrival );
+})();
+</script>
+{elseif $christmasMode}
 {* Christmas Mode (CommerceShoppingCart::isChristmasMode): a required Rush / By Christmas / After choice in place of the Order Deadline box. *}
 <style>
 .xmas-choice { container-type:inline-size; }
@@ -19,6 +39,8 @@
 .xmas-choice .xmas-fee { background:#c62828; color:#fff; }
 .xmas-choice .xmas-rush-date { display:block; width:170px; margin-top:6px; }
 .xmas-choice .xmas-card:not(:has(> input:checked)) .xmas-rush-date { display:none; }
+/* Rush cannot be met with the shipping chosen: no date box, the reason is shown instead. */
+.xmas-choice .xmas-rush-off .xmas-rush-date { display:none; }
 .xmas-choice .xmas-flash { animation:xmas-flash 1.6s ease-out; }
 @keyframes xmas-flash { from { background:#fff3b0; } to { background:transparent; } }
 @media (prefers-reduced-motion:reduce) { .xmas-choice .xmas-flash { animation:none; } }
@@ -34,6 +56,7 @@
 {fieldset legend="Christmas Delivery" class="xmas-choice"}
 	<div class="xmas-dates hidden" data-arrival="{$christmasShipArrival}" data-rush-arrival="{$christmasShipRushArrival}" data-rush-before="{$christmasRushBefore}" data-deliver-by="{$christmasDeliverBy}"></div>
 	<p>{tr}When do you need this order?{/tr}</p>
+	{if $christmasRushNotExpeditable}<p class="text-muted">{tr}Rush is not available for some items in your cart.{/tr}</p>{/if}
 	{if $christmasRushOpen}
 	<label class="xmas-card xmas-card-rush">
 		<input type="radio" name="christmas_delivery" autocomplete="off" value="rush" required{if $christmasDelivery == 'rush'} checked{/if}>
@@ -45,6 +68,7 @@
 					<input type="text" class="form-control" name="christmas_rush_date" value="{$christmasRushDate|escape}" placeholder="{$christmasRushLast}" autocomplete="off"{if $christmasDelivery == 'rush'} required{/if}><span class="input-group-addon"><i class="glyphicon glyphicon-calendar"></i></span>
 				</span>
 			</span>
+			<span class="xmas-desc xmas-note xmas-rush-error text-danger" aria-live="polite"></span>
 		</span>
 		{if $christmasFeeLabel}<span class="xmas-price xmas-fee">+{$christmasFeeLabel} {tr}Expedite Fee{/tr}</span>{else}<span class="xmas-price xmas-free">{tr}No extra charge{/tr}</span>{/if}
 	</label>
@@ -69,23 +93,100 @@
 	{formhelp note="Delivery dates are our best effort. Tell us about any hard deadline in the order comments."}
 {/fieldset}
 <script>
-$('.xmas-choice .input-group.date').datepicker({
-    format: "yyyy-mm-dd",
-    clearBtn: true,
-    todayHighlight: true,
-    startDate: new Date(),
-    endDate: "{$christmasRushLast}"
-});
-/* The rush date is required only while Rush is chosen. */
-$('.xmas-choice input[name=christmas_delivery]').on( 'change', function() {
-	$('.xmas-choice input[name=christmas_rush_date]').prop( 'required', this.value == 'rush' );
-} ).filter( ':checked' ).trigger( 'change' );
-/* Arrival limits of the chosen shipping method: the quote radios on the shipping step, else the shipping already chosen. */
+/* The Rush date box, and the arrival limits of the chosen shipping method: the quote radios on the shipping step, else the shipping already chosen. */
 (function() {
-	var $dates = $('.xmas-choice .xmas-dates'), lastRush = null, lastArrival = null;
+	var $dates = $('.xmas-choice .xmas-dates'), lastRush = null, lastArrival = null,
+		$picker = $('.xmas-choice .input-group.date'),
+		$rushDate = $('.xmas-choice input[name=christmas_rush_date]'),
+		$rushRadio = $('.xmas-choice input[name=christmas_delivery][value=rush]'),
+		$rushError = $('.xmas-choice .xmas-rush-error'),
+		rushBefore = String( $dates.data( 'rush-before' ) ),
+		monthNames = [ 'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december' ],
+		rushMin = '', rushMinMsg = '', rushOff = '',
+		noShipping = false; /* shipping step with no method chosen yet: no date box, no calendar */
+	function toYmd( date ) {
+		return date.getFullYear() + '-' + ( '0' + ( date.getMonth() + 1 ) ).slice( -2 ) + '-' + ( '0' + date.getDate() ).slice( -2 );
+	}
+	/* short: TRUE = Wed, Dec 16; FALSE = Wednesday, December 16; 'day' = December 16 */
 	function ymdText( ymd, short ) {
 		var p = ymd.split( '-' );
-		return new Date( p[0], p[1] - 1, p[2] ).toLocaleDateString( 'en-US', short ? { weekday:'short', month:'short', day:'numeric' } : { weekday:'long', month:'long', day:'numeric' } );
+		return new Date( p[0], p[1] - 1, p[2] ).toLocaleDateString( 'en-US', short === 'day' ? { month:'long', day:'numeric' } : ( short ? { weekday:'short', month:'short', day:'numeric' } : { weekday:'long', month:'long', day:'numeric' } ) );
+	}
+	/* What the customer typed, as Y-m-d. Takes 2026-12-18, 12/18, 12/18/2026, 12-18-26, Dec 18, December 18th 2026, 18 Dec, Fri Dec 18. Empty when it is not a date. */
+	function parseRush( text ) {
+		var t = $.trim( String( text ) ).toLowerCase().replace( /^(mon|tue|wed|thu|fri|sat|sun)[a-z]*[.,]? +/, '' ).replace( /(\d)(st|nd|rd|th)\b/g, '$1' ),
+			p, y, m, d, swap, date;
+		function monthNumber( name ) {
+			for( var i = 0; name.length >= 3 && i < 12; i++ ) {
+				if( monthNames[i].indexOf( name ) === 0 ) { return i + 1; }
+			}
+			return 0;
+		}
+		if( ( p = t.match( /^(\d\d\d\d)[-\/. ](\d\d?)[-\/. ](\d\d?)$/ ) ) ) {
+			y = p[1]; m = +p[2]; d = +p[3];
+		} else if( ( p = t.match( /^(\d\d?)[-\/. ](\d\d?)(?:[-\/. ](\d\d\d\d|\d\d))?$/ ) ) ) {
+			m = +p[1]; d = +p[2]; y = p[3];
+			if( m > 12 && d <= 12 ) { swap = m; m = d; d = swap; } /* day first: 18/12 */
+		} else if( ( p = t.match( /^([a-z]+)\.? *(\d\d?)(?:,? +(\d\d\d\d|\d\d))?$/ ) ) ) {
+			m = monthNumber( p[1] ); d = +p[2]; y = p[3];
+		} else if( ( p = t.match( /^(\d\d?) *([a-z]+)\.?(?:,? +(\d\d\d\d|\d\d))?$/ ) ) ) {
+			d = +p[1]; m = monthNumber( p[2] ); y = p[3];
+		} else {
+			return '';
+		}
+		y = y ? +y : +rushBefore.substr( 0, 4 ); /* no year typed: the year of this Christmas */
+		if( y < 100 ) { y += 2000; }
+		date = new Date( y, m - 1, d );
+		return ( m && date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d ) ? toYmd( date ) : '';
+	}
+	/* The calendar is a convenience: the box works typed when the date picker script is missing. */
+	function picker() {
+		if( $.fn.datepicker ) { $picker.datepicker.apply( $picker, arguments ); }
+	}
+	picker( {
+		format: {
+			toDisplay: function( date ) { return date.toISOString().substr( 0, 10 ); },
+			toValue: function( text ) {
+				var p = parseRush( text ).split( '-' );
+				return p.length == 3 ? new Date( Date.UTC( p[0], p[1] - 1, p[2] ) ) : undefined;
+			}
+		},
+		forceParse: false, /* never erase what was typed: checkRush() says what is wrong with it */		clearBtn: true,
+		todayHighlight: true,
+		startDate: new Date(),
+		endDate: "{$christmasRushLast}"
+	} );
+	/* Says under the Rush box what is wrong with the choice, and holds the form until it is fixed. Rewrites a readable date as Y-m-d; never erases one.
+	   The date is required only while Rush is chosen, and is off (no box, no calendar) while Rush cannot be met with the shipping. */
+	function checkRush() {
+		var rush = $rushRadio.is( ':checked' ), raw = $.trim( $rushDate.val() || '' ), date, example, msg = '';
+		if( !$rushRadio.length || !$rushDate.length ) { return; }
+		$rushRadio[0].setCustomValidity( '' );
+		$rushDate[0].setCustomValidity( '' );
+		$rushDate.prop( 'required', rush && !rushOff && !noShipping ).prop( 'disabled', !!rushOff || noShipping );
+		$rushRadio.closest( '.xmas-card' ).toggleClass( 'xmas-rush-off', !!rushOff || noShipping );
+		if( rush && noShipping ) {
+			/* The shipping radios are required already; this only says why there is no date box yet. */
+			msg = '{tr}Choose a Shipping Method first.{/tr}';
+		} else if( rush && rushOff ) {
+			msg = rushOff;
+			$rushRadio[0].setCustomValidity( msg );
+		} else if( rush && raw ) {
+			date = parseRush( raw );
+			if( !date ) {
+				example = "{$christmasRushLast}".split( '-' );
+				msg = '{tr}Enter the date like{/tr} ' + (+example[1]) + '/' + (+example[2]) + ', {tr}or pick it from the calendar.{/tr}';
+			} else {
+				if( date !== raw ) { $rushDate.val( date ); }
+				if( date < rushMin ) {
+					msg = rushMinMsg;
+				} else if( date >= rushBefore ) {
+					msg = '{tr}Rush delivery needs the date you need it by, before{/tr} ' + ymdText( rushBefore, 'day' ) + '.';
+				}
+			}
+			$rushDate[0].setCustomValidity( msg );
+		}
+		$rushError.text( msg );
 	}
 	function flash( $el ) {
 		$el.removeClass( 'xmas-flash' );
@@ -98,9 +199,9 @@ $('.xmas-choice input[name=christmas_delivery]').on( 'change', function() {
 			src = $quote.length ? $quote : $dates,
 			arrival = String( src.data( 'arrival' ) || '' ),
 			rushArrival = String( src.data( 'rush-arrival' ) || '' ),
-			rushBefore = String( $dates.data( 'rush-before' ) ),
 			deliverBy = String( $dates.data( 'deliver-by' ) ),
-			$rushDate = $('.xmas-choice input[name=christmas_rush_date]'),
+			chosen = !!( $quote.length || !$radios.length ),
+			wasNoShipping = noShipping,
 			rushNote = '{tr}Pick the date you need it by.{/tr}', beforeNote = '';
 		if( $radios.length && !$quote.length ) {
 			/* No method chosen yet: nothing earlier than the fastest method can deliver. */
@@ -121,9 +222,25 @@ $('.xmas-choice input[name=christmas_delivery]').on( 'change', function() {
 		}
 		$('.xmas-choice .xmas-rush-note').text( rushNote );
 		$('.xmas-choice .xmas-before-note').text( beforeNote );
-		$('.xmas-choice .input-group.date').datepicker( 'setStartDate', ( rushArrival && rushArrival < rushBefore ) ? rushArrival : ( rushArrival ? rushBefore : new Date() ) );
-		if( rushArrival && $rushDate.val() && $rushDate.val() < rushArrival ) {
-			$rushDate.val( '' );
+		/* Limits checkRush() holds the typed date to. A date the new shipping cannot meet stays in the box with the reason under it. */
+		rushMin = ( rushArrival && rushArrival < rushBefore ) ? rushArrival : toYmd( new Date() );
+		if( !rushArrival ) {
+			rushMinMsg = '{tr}Choose today or a later date.{/tr}';
+		} else if( chosen ) {
+			rushMinMsg = '{tr}The earliest Rush delivery with this shipping is{/tr} ' + ymdText( rushArrival, true ) + '. {tr}Choose that date or later, or faster shipping.{/tr}';
+		} else {
+			rushMinMsg = '{tr}The earliest Rush delivery is{/tr} ' + ymdText( rushArrival, true ) + '.';
+		}
+		rushOff = '';
+		if( rushArrival && rushArrival >= rushBefore ) {
+			rushOff = '{tr}Rush cannot arrive before{/tr} ' + ymdText( rushBefore, 'day' ) + ' ' + ( chosen ? '{tr}with this shipping. Choose faster shipping, or By Christmas.{/tr}' : '{tr}with any shipping method offered.{/tr}' );
+		}
+		picker( 'setStartDate', ( rushArrival && rushArrival < rushBefore ) ? rushArrival : ( rushArrival ? rushBefore : new Date() ) );
+		noShipping = !chosen;
+		checkRush();
+		/* Method just chosen while Rush waited for it: open the calendar Rush was asking for. */
+		if( wasNoShipping && !noShipping && $rushRadio.is( ':checked' ) && !rushOff && !$rushDate.val() ) {
+			$rushDate.trigger( 'focus' );
 		}
 		/* Show the customer what moved when they change the shipping method. */
 		if( lastRush !== null && lastRush !== rushArrival ) { flash( $('.xmas-choice .xmas-rush-note') ); }
@@ -131,6 +248,12 @@ $('.xmas-choice input[name=christmas_delivery]').on( 'change', function() {
 		lastRush = rushArrival;
 		lastArrival = arrival;
 	}
+	$rushDate.on( 'change blur', checkRush );
+	$('.xmas-choice input[name=christmas_delivery]').on( 'change', function() {
+		checkRush();
+		/* Rush chosen before a shipping method: point at the message that replaces the date box. */
+		if( this.value == 'rush' && noShipping ) { flash( $rushError ); }
+	} );
 	$( document ).on( 'change', 'input[name=shipping_quote]', applyShipping );
 	$( applyShipping ); /* quotes may render after this block */
 })();

@@ -307,7 +307,8 @@ class CommerceShoppingCart extends CommerceOrderBase {
 	function verifyDeadline( $pSessionParams ) {
 		unset( $this->mErrors['deadline'] );
 		$deadline = trim( (string)BitBase::getParameter( $pSessionParams, 'deadline_date', '' ) );
-		if( $deadline === '' || strtotime( $deadline ) === FALSE ) {
+		// After the Christmas last order day checkout shows no deadline box, so none can be required.
+		if( ( $deadline === '' || strtotime( $deadline ) === FALSE ) && self::getChristmasPhase() != 'closed' ) {
 			foreach( array_keys( $this->contents ) as $cartItemKey ) {
 				$product = $this->getProductObject( $cartItemKey );
 				if( $product && $product->isDeadlineRequired( $this->contents[$cartItemKey] ) ) {
@@ -327,7 +328,8 @@ class CommerceShoppingCart extends CommerceOrderBase {
 	**/
 	public static function getChristmasError( $pSessionParams ) {
 		$ret = '';
-		if( self::isChristmasMode() ) {
+		// Closed (after CHRISTMAS_MODE_LAST_ORDER): every order is After Christmas, nothing to choose.
+		if( self::getChristmasPhase() == 'open' ) {
 			$choice = BitBase::getParameter( $pSessionParams, 'christmas_delivery' );
 			if( !in_array( $choice, array( 'before', 'rush', 'after' ), TRUE ) ) {
 				$ret = tra( 'Choose when you need this order: by Christmas, rush, or after Christmas.' );
@@ -337,7 +339,10 @@ class CommerceShoppingCart extends CommerceOrderBase {
 				$shipping = is_array( $shipping ) ? $shipping : array();
 				$shipTitle = BitBase::getParameter( $shipping, 'title', tra( 'the selected shipping' ) );
 				$rushBefore = self::getChristmasRushBefore();
-				if( $choice == 'rush' ) {
+				if( $choice == 'rush' && !self::isChristmasRushOffered() ) {
+					// A Rush chosen before the cart changed, or posted without the card on the page.
+					$ret = tra( 'Rush is not available for the items in your cart. Choose By Christmas or After Christmas.' );
+				} elseif( $choice == 'rush' ) {
 					$deadline = (string)BitBase::getParameter( $pSessionParams, 'deadline_date', '' );
 					$rushArrival = (string)BitBase::getParameter( $shipping, 'rush_delivery_date', '' );
 					if( $deadline === '' || $deadline >= $rushBefore || $deadline < date( 'Y-m-d' ) ) {
@@ -480,6 +485,70 @@ class CommerceShoppingCart extends CommerceOrderBase {
 	public static function getChristmasFee() {
 		global $gCommerceSystem;
 		return $gCommerceSystem->getConfig( 'CHRISTMAS_MODE_FEE', 'none' ) == 'expedite' ? 'expedite' : 'none';
+	}
+
+	/**
+	* Whether checkout offers the Rush choice: before the rush cutoff, and when Rush carries the expedite fee
+	* (CHRISTMAS_MODE_FEE = expedite), only for a cart the fee can be charged on: the Expedited Processing
+	* module active and every item expeditable. Otherwise Rush would be an expedite without its fee.
+	* $pCart defaults to the customer's cart; the answer is kept for the request (isExpeditable loads parts).
+	**/
+	public static function isChristmasRushOffered( $pCart = NULL ) {
+		global $gBitCustomer, $gCommerceSystem;
+		static $sOffered = array();
+		$cart = $pCart ? $pCart : ( !empty( $gBitCustomer->mCart ) ? $gBitCustomer->mCart : NULL );
+		$key = $cart ? spl_object_id( $cart ) : 0;
+		if( !isset( $sOffered[$key] ) ) {
+			// Open phase only: getChristmasRushBefore() is in the current year, so in January (a window wrapping
+			// the new year) today would otherwise be "before" the rush cutoff.
+			$sOffered[$key] = self::getChristmasPhase() == 'open'
+				&& date( 'Y-m-d' ) < self::getChristmasRushBefore()
+				&& ( self::getChristmasFee() != 'expedite'
+					|| ( !self::isChristmasExpediteOff() && $gCommerceSystem->isConfigActive( 'MODULE_ORDER_TOTAL_EXPEDITE_STATUS' ) && $cart && $cart->isExpeditable() ) );
+		}
+		return $sOffered[$key];
+	}
+
+	/**
+	* A Christmas Mode MM-DD setting, or '' when empty or not MM-DD.
+	**/
+	protected static function getChristmasMonthDay( $pConfigKey ) {
+		global $gCommerceSystem;
+		$ret = trim( (string)$gCommerceSystem->getConfig( $pConfigKey, '' ) );
+		return preg_match( '/^\d\d-\d\d$/', $ret ) ? $ret : '';
+	}
+
+	/**
+	* TRUE when today (m-d) is on or after $pMonthDay within the Christmas Mode window. A day before
+	* CHRISTMAS_MODE_START is the January side of a window that wraps the new year, so it is after.
+	**/
+	protected static function isChristmasOnOrAfter( $pMonthDay, $pTime = NULL ) {
+		$today = date( 'm-d', $pTime ?? time() );
+		return $pMonthDay !== '' && self::isChristmasMode( $pTime ) && ( $today >= $pMonthDay || $today < self::getChristmasMonthDay( 'CHRISTMAS_MODE_START' ) );
+	}
+
+	/**
+	* 'off' outside Christmas Mode; 'closed' after CHRISTMAS_MODE_LAST_ORDER (MM-DD, the last day By Christmas
+	* and Rush are offered) through CHRISTMAS_MODE_END: no choice, no deadline box, every order After Christmas;
+	* else 'open'. An empty CHRISTMAS_MODE_LAST_ORDER means no closed phase.
+	**/
+	public static function getChristmasPhase( $pTime = NULL ) {
+		$ret = 'off';
+		if( self::isChristmasMode( $pTime ) ) {
+			$lastOrder = self::getChristmasMonthDay( 'CHRISTMAS_MODE_LAST_ORDER' );
+			$today = date( 'm-d', $pTime ?? time() );
+			// After the last order day, or the January side of a window that wraps the new year.
+			$ret = ( $lastOrder !== '' && ( $today > $lastOrder || $today < self::getChristmasMonthDay( 'CHRISTMAS_MODE_START' ) ) ) ? 'closed' : 'open';
+		}
+		return $ret;
+	}
+
+	/**
+	* TRUE from CHRISTMAS_MODE_EXPEDITE_OFF (MM-DD) through CHRISTMAS_MODE_END: Expedited Processing (ot_expedite)
+	* is not offered at all, and with CHRISTMAS_MODE_FEE = expedite neither is Rush. Empty never hides it.
+	**/
+	public static function isChristmasExpediteOff( $pTime = NULL ) {
+		return self::isChristmasOnOrAfter( self::getChristmasMonthDay( 'CHRISTMAS_MODE_EXPEDITE_OFF' ), $pTime );
 	}
 
 	function updateQuantity( $pProductsKey, $pQty ) {
