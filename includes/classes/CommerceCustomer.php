@@ -296,7 +296,9 @@ class CommerceCustomer extends CommerceBase {
 			}
 		} else {
 			$newUser = new BitPermUser();
-			if( $newUser->preRegisterVerify( $_REQUEST ) && $newUser->register( $_REQUEST ) ) {
+			// registration form fields only; never the whole request
+			$registerHash = method_exists( 'BitUser', 'getRegistrationRequest' ) ? BitUser::getRegistrationRequest( $_REQUEST ) : array_intersect_key( $_REQUEST, array_flip( array( 'login', 'email', 'password', 'password2', 'real_name', 'passcode', 'captcha' )));
+			if( $newUser->preRegisterVerify( $registerHash ) && $newUser->register( $registerHash ) ) {
 				$gBitUser->login( $_REQUEST['email'], $_REQUEST['password'], FALSE, FALSE );
 				$_REQUEST['customers_id'] = $gBitUser->mUserId;
 				$this->mCustomerId = $gBitUser->mUserId;
