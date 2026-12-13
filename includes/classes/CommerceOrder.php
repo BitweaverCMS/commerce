@@ -1336,13 +1336,13 @@ class CommerceOrder extends CommerceOrderBase {
 			}
 		}
 
-		if( $statusMsg || (BitBase::getParameter( $pPaymentParams, 'status' ) != $this->getField( 'orders_status_id' )) ) {
-			$pPaymentParams['comments'] = $statusMsg;
-			if( self::historyCommentHasMarkup( $statusMsg ) ) {
-				$pPaymentParams['format_guid'] = 'html';
-			}
-			$this->updateStatus( $pPaymentParams );
+		// Always run: with no comment and no status change updateStatus() writes nothing,
+		// but order services still see the form (e.g. a package's own checkbox).
+		$pPaymentParams['comments'] = $statusMsg;
+		if( self::historyCommentHasMarkup( $statusMsg ) ) {
+			$pPaymentParams['format_guid'] = 'html';
 		}
+		$this->updateStatus( $pPaymentParams );
 
 		if( $ret ) {
 			if( $adjustTotal = (BitBase::getParameter( $pPaymentParams, 'adjust_total' ) == 'y') ) {

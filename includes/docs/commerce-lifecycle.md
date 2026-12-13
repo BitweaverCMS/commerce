@@ -392,7 +392,10 @@ else changed sets `$hash['handled'] = TRUE`, so the form does not report
 "Nothing to change". Problems go in `$order->mErrors`. A status service that
 adds a history line calls `updateStatus( array( 'comments' => ..., 'notify'
 => FALSE ) )`, which re-enters the hook with `status_changed` FALSE; guard on
-your own form field. A payment module with its own `form_action_url` posts
+your own form field. The admin order form always calls `updateStatus()`
+through `adjustOrder()`, even with no comment or status change, so a
+service's own checkbox works alone; `admin/orders.php` shows each non-status
+`mErrors` entry as a warning after a successful update. A payment module with its own `form_action_url` posts
 off-site, so confirmation-page fields do not reach `checkout_process`.
 The older `commerce_pre_purchase_function`, `commerce_post_purchase_function`
 and `commerce_expunge_order_function` are called through

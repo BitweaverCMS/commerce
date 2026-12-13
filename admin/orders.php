@@ -271,6 +271,12 @@ if( !empty( $order ) && is_a( $order, 'CommerceOrder' ) ) {
 			case 'update_order':
 				if( $order->adjustOrder( $_REQUEST, $_SESSION ) ) {
 					$messageStack->add_session( SUCCESS_ORDER_UPDATED, 'success' );
+					// Problems reported by order services (commerce_order_status_function)
+					foreach( $order->mErrors as $errorKey => $errorText ) {
+						if( $errorKey != 'status' && is_string( $errorText ) ) {
+							$messageStack->add_session( $errorText, 'warning' );
+						}
+					}
 				} else {
 					$messageStack->add_session( 'The order was not updated: '.BitBase::getParameter( $order->mErrors, 'status' ), 'error' );
 				}
