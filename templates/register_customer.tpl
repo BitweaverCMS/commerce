@@ -82,6 +82,11 @@
 				{/section}
 
 				{captcha errors=$userErrors}
+				{* An existing email signs in here. The registration Turnstile above also serves the login check;
+				   show the login widget only when that one is not rendered (same test as function.captcha.php). *}
+				{if !$gBitSystem->isFeatureActive('users_register_cfturnstile') || $smarty.session.captcha_verified || $gBitUser->hasPermission('p_users_bypass_captcha')}
+					{include file="bitpackage:users/login_captcha_inc.tpl" fieldname="cf-turnstile-login"}
+				{/if}
 
 			{/if}
 		{/legend}
