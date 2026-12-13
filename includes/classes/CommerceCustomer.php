@@ -289,11 +289,18 @@ class CommerceCustomer extends CommerceBase {
 	function register( $pParamHash ) {
 		global $gBitUser, $gBitSmarty;
 		if( !empty( $_REQUEST['email'] ) && $gBitUser->userExists( array( 'email' => $_REQUEST['email'] ) ) ) {
-			if( $gBitUser->login( $_REQUEST['email'], $_REQUEST['password'], FALSE, FALSE ) ) {
-				$_REQUEST['customers_id'] = $gBitUser->mUserId;
+			// login() always returns a URL; success is isRegistered(). The token comes from the
+			// login widget when shown, else from the registration widget (register_customer.tpl).
+			if( !empty( $_REQUEST['cf-turnstile-login'] ) ) {
+				$captcha = $_REQUEST['cf-turnstile-login'];
 			} else {
-				$gBitSmarty->assignByRef( 'userErrors', $newUser->mErrors );
+				$captcha = isset( $_REQUEST['cf-turnstile-response'] ) ? $_REQUEST['cf-turnstile-response'] : NULL;
 			}
+			$gBitUser->login( $_REQUEST['email'], $_REQUEST['password'], FALSE, FALSE, $captcha );
+			if( $gBitUser->isRegistered() ) {
+				$_REQUEST['customers_id'] = $gBitUser->mUserId;
+			}
+			// on failure $gBitUser->mErrors is set; bookstore/index.php assigns it to userErrors
 		} else {
 			$newUser = new BitPermUser();
 			// registration form fields only; never the whole request
