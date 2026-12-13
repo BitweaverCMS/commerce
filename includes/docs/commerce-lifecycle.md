@@ -373,6 +373,31 @@ should:
 - Preserve terminal and financial state.
 - Remain recoverable after partial provider failure.
 
+## Order service hooks
+
+Other packages extend checkout and order status without commerce naming
+them, by registering Liberty service keys. With no package registered, each
+hook is a no-op and the page is unchanged.
+
+| Service key | Where | Called as |
+|---|---|---|
+| `commerce_checkout_confirmation_tpl` | `page_checkout_confirmation.tpl`, after Order Comments | template include; fields post with the order form |
+| `commerce_checkout_process_function` | `checkout_process` after `process()` succeeds (order id set) | `func( $order, &$hash )`, `$hash['request']` = posted fields |
+| `commerce_order_status_form_tpl` | admin `admin_order_status_history_inc.tpl`, after Notify Customer | template include; fields post to `updateStatus()` |
+| `commerce_order_status_function` | end of `CommerceOrder::updateStatus()`, every caller | `func( $order, &$hash )`: `params`, `status`, `status_changed`, `order_updated`, `handled` |
+
+Function hooks go through `CommerceOrder::invokeOrderServices()`; templates
+through `order_services_inc.tpl`. A status service that acted with nothing
+else changed sets `$hash['handled'] = TRUE`, so the form does not report
+"Nothing to change". Problems go in `$order->mErrors`. A status service that
+adds a history line calls `updateStatus( array( 'comments' => ..., 'notify'
+=> FALSE ) )`, which re-enters the hook with `status_changed` FALSE; guard on
+your own form field. A payment module with its own `form_action_url` posts
+off-site, so confirmation-page fields do not reach `checkout_process`.
+The older `commerce_pre_purchase_function`, `commerce_post_purchase_function`
+and `commerce_expunge_order_function` are called through
+`$gBitProduct->invokeServices()` as `func( $product, $order )`.
+
 ## Liberty and Users services
 
 Commerce service callbacks prevent unsafe product/user expunge and synchronize

@@ -48,6 +48,10 @@ if( !$quoteOrder->process( $_REQUEST, $_SESSION ) ) {
 	zen_redirect(zen_href_link(FILENAME_CHECKOUT_PAYMENT, NULL, 'SSL', true, false));
 }
 
+// Packages record choices made on the confirmation page (commerce_checkout_confirmation_tpl).
+$checkoutServiceHash = array( 'request' => $_REQUEST );
+$quoteOrder->invokeOrderServices( 'commerce_checkout_process_function', $checkoutServiceHash );
+
 $gBitCustomer->mCart->reset(true);
 
 $quoteOrder->otClearPosts( $_SESSION );

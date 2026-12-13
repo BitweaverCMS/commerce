@@ -2137,8 +2137,37 @@ $downloads_check_query = $this->mDb->query("select o.`orders_id`, opd.orders_pro
 			} else {
 				$this->mErrors['status'] = 'Nothing to change.';
 			}
+
+			// Packages act on a status change, or on their own fields from the status form
+			// (commerce_order_status_form_tpl). A service that did something sets 'handled'.
+			$statusServiceHash = array(
+				'params'         => $pParamHash,
+				'status'         => $status,
+				'status_changed' => $orderUpdated && $statusChanged,
+				'order_updated'  => $orderUpdated,
+				'handled'        => FALSE,
+			);
+			$this->invokeOrderServices( 'commerce_order_status_function', $statusServiceHash );
+			if( !$orderUpdated && $statusServiceHash['handled'] ) {
+				unset( $this->mErrors['status'] );
+				$orderUpdated = TRUE;
+			}
 		}
 		return $orderUpdated;
+	}
+
+	// Calls every active package service registered under $pServiceName as func( $order, &$pHash ).
+	// Order hooks: commerce_order_status_function (updateStatus), commerce_checkout_process_function
+	// (checkout_process after the order is created). A service reports problems in $order->mErrors.
+	public function invokeOrderServices( $pServiceName, &$pHash ) {
+		global $gLibertySystem;
+		if( is_object( $gLibertySystem ) && ( $serviceFunctions = $gLibertySystem->getServiceValues( $pServiceName ) ) ) {
+			foreach( $serviceFunctions as $func ) {
+				if( function_exists( $func ) ) {
+					$func( $this, $pHash );
+				}
+			}
+		}
 	}
 
 	function updateOrder( $pParamHash ) {

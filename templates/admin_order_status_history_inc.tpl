@@ -15,6 +15,7 @@
 	{forminput label="checkbox"}
 		<input name="notify" type="checkbox"> {booticon iname="fa-envelope" iexplain="Notified"} {tr}Notify Customer{/tr} 
 	{/forminput}
+	{include file="bitpackage:bitcommerce/order_services_inc.tpl" serviceName="commerce_order_status_form_tpl"}
 	{forminput label="checkbox"}
 		<input type="checkbox" name="adjust_total" value="y" onclick="$('#additional-charge').toggle()" id="adjust_total"/>{booticon iname="fa-money-check-dollar-pen"} {tr}Adjust Order Total{/tr}
 	{/forminput}
