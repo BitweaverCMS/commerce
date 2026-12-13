@@ -732,7 +732,7 @@ BITCOMMERCE_INSTALL_PREFIX.'com_orders' => "
   payment_module_code C(32),
   payment_number C(32),
   payment_expires C(4),
-  payment_type C(20),
+  payment_type C(256),
   payment_owner C(128),
   coupon_code C(32),
   last_modified T DEFTIMESTAMP,
