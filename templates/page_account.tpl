@@ -13,6 +13,7 @@
 {if $smarty.const.CUSTOMERS_PRODUCTS_NOTIFICATION_STATUS == '1'}
 	<a class="btn btn-default" href="{'account_notifications'|zen_get_page_url}">{booticon iname="fa-circle-exclamation"} {tr}Product Notifications{/tr}</a></dt>
 {/if}
+	{include file="bitpackage:bitcommerce/order_services_inc.tpl" serviceName="commerce_account_tpl"}
 </div>
 
 {if $gvBalance} 

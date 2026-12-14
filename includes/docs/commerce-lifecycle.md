@@ -384,6 +384,7 @@ hook is a no-op and the page is unchanged.
 | `commerce_checkout_confirmation_tpl` | `page_checkout_confirmation.tpl`, after Order Comments | template include; fields post with the order form |
 | `commerce_checkout_process_function` | `checkout_process` after `process()` succeeds (order id set) | `func( $order, &$hash )`, `$hash['request']` = posted fields |
 | `commerce_order_status_form_tpl` | admin `admin_order_status_history_inc.tpl`, after Notify Customer | template include; fields post to `updateStatus()` |
+| `commerce_account_tpl` | `page_account.tpl`, in the account button row | template include |
 | `commerce_order_status_function` | end of `CommerceOrder::updateStatus()`, every caller | `func( $order, &$hash )`: `params`, `status`, `status_changed`, `order_updated`, `handled` |
 
 Function hooks go through `CommerceOrder::invokeOrderServices()`; templates
