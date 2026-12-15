@@ -285,6 +285,15 @@ if( !empty( $order ) && is_a( $order, 'CommerceOrder' ) ) {
 				}
 				zen_redirect( zen_href_link_admin( FILENAME_ORDERS, zen_get_all_get_params( array('action') ), 'SSL') );
 				break;
+			case 'update_history':
+				$gBitUser->verifyTicket();
+				if( $order->updateHistoryComment( $_REQUEST ) ) {
+					$messageStack->add_session( tra( 'The note was saved.' ), 'success' );
+				} else {
+					$messageStack->add_session( tra( 'The note was not saved' ).': '.BitBase::getParameter( $order->mErrors, 'history' ), 'error' );
+				}
+				zen_redirect( zen_href_link_admin( FILENAME_ORDERS, zen_get_all_get_params( array('action') ), 'SSL') );
+				break;
 			case 'email':
 				if( validate_email_syntax( $_REQUEST['email'] ) ) {
 					$order->sendOrderEmail( $_REQUEST['email'], $_REQUEST['email_format'] );

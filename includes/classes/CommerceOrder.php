@@ -1975,6 +1975,45 @@ $downloads_check_query = $this->mDb->query("select o.`orders_id`, opd.orders_pro
 		return $ret;
 	}
 
+	/**
+	 * Replace the comment on one history row of this order. A row already emailed to the customer
+	 * (customer_notified) keeps its sent text in a new, unnotified follow-up row.
+	 */
+	public function updateHistoryComment( $pParamHash ) {
+		global $gBitUser;
+		$ret = FALSE;
+		$historyId = (int)BitBase::getParameter( $pParamHash, 'orders_status_history_id', 0 );
+		$row = $this->mDb->getRow( "SELECT * FROM " . TABLE_ORDERS_STATUS_HISTORY . " WHERE `orders_status_history_id`=? AND `orders_id`=?", array( $historyId, $this->mOrdersId ) );
+		if( empty( $row ) ) {
+			$this->mErrors['history'] = tra( 'That history entry is not on this order.' );
+			return $ret;
+		}
+		$oldComments = (string)$row['comments'];
+		$newComments = zen_db_prepare_input( trim( (string)BitBase::getParameter( $pParamHash, 'comments', '' ) ) );
+		if( $newComments === trim( $oldComments ) ) {
+			$this->mErrors['history'] = tra( 'The note is unchanged.' );
+			return $ret;
+		}
+
+		$this->StartTrans();
+		$this->mDb->query( "UPDATE " . TABLE_ORDERS_STATUS_HISTORY . " SET `comments`=? WHERE `orders_status_history_id`=?", array( ( $newComments === '' ? NULL : $newComments ), $historyId ) );
+		if( $row['customer_notified'] == '1' ) {
+			// The follow-up keeps the old note's format so the sent text displays as the customer saw it.
+			$formatGuid = self::normalizeHistoryFormatGuid( $row['format_guid'] );
+			$userName = $gBitUser->getDisplayName();
+			if( $formatGuid === 'html' || ( $formatGuid === NULL && self::historyCommentHasMarkup( $oldComments ) ) ) {
+				$userName = htmlspecialchars( $userName, ENT_QUOTES, 'UTF-8' );
+			}
+			$followUp = $userName.' '.tra( 'updated the customer note on' ).' '.date( 'M j, Y g:i A', strtotime( $row['date_added'] ) ).', '.tra( 'previously' ).":\n\n"
+				.( trim( $oldComments ) === '' ? tra( '(no note)' ) : $oldComments );
+			$this->mDb->query( "INSERT INTO " . TABLE_ORDERS_STATUS_HISTORY . " (`orders_id`, `orders_status_id`, `date_added`, `customer_notified`, `comments`, `user_id`, `format_guid`)
+								VALUES ( ?, ?, ?, ?, ?, ?, ? )", array( $this->mOrdersId, $this->getStatus(), $this->mDb->NOW(), '0', $followUp, $gBitUser->mUserId, $formatGuid ) );
+		}
+		$this->CompleteTrans();
+		$ret = TRUE;
+		return $ret;
+	}
+
 	function expungeStatus( $pOrdersStatusHistoryId ) {
 		$this->mDb->query( "DELETE FROM " . TABLE_ORDERS_STATUS_HISTORY . " WHERE `orders_status_history_id`=?", array( $pOrdersStatusHistoryId ) );
 	}

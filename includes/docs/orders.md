@@ -306,6 +306,14 @@ job queue (press/render state stays in Products).
 `format_guid`, and display HTML in `comments_html` from
 `CommerceOrder::formatHistoryComment()`.
 
+Staff edit a history note in place from the pencil on each history entry
+(`admin/orders.php?action=update_history`, ticket checked) through
+`CommerceOrder::updateHistoryComment()`. Editing never emails the customer.
+When the edited row has `customer_notified='1'`, the same transaction adds
+an unnotified follow-up row at the current order status: `<user> updated
+the customer note on <original note date>, previously:` followed by the
+old text, in the old row's `format_guid` so it displays as it was sent.
+
 `format_guid` on `com_orders_status_history` is nullable `C(16)` with **no**
 plugin FK. NULL (and omitted) is the legacy default. Existing rows stay NULL;
 do not backfill. A NULL comment that contains an HTML tag displays as HTML.

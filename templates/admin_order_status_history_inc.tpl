@@ -62,14 +62,26 @@
 				<a href="{$smarty.server.REQUEST_URI}&delete_status={$gBitOrder->mHistory[ix].orders_status_history_id}">{booticon iname="fa-trash"}</a>
 			{/if*}
 			{$gBitOrder->mHistory[ix].date_added|date_format:"%m-%d %H:%M"}
+			{assign var=historyId value=$gBitOrder->mHistory[ix].orders_status_history_id}
+			<a href="#" onclick="$('#history-edit-{$historyId},#history-comment-{$historyId}').toggle();return false;">{booticon iname="fa-pen-to-square" iexplain="Edit Note"}</a>
 		</small>
 
 		<div class="status">
 			<strong>{$gBitOrder->mHistory[ix].orders_status_name}</strong> by {displayname hash=$gBitOrder->mHistory[ix]}
 		</div>
 		{if $gBitOrder->mHistory[ix].comments_html}
-			<div class="order-history-comment">{$gBitOrder->mHistory[ix].comments_html}</div>
+			<div class="order-history-comment" id="history-comment-{$historyId}">{$gBitOrder->mHistory[ix].comments_html}</div>
 		{/if}
+		<form id="history-edit-{$historyId}" style="display:none" method="post" action="{$smarty.const.BITCOMMERCE_PKG_URL}admin/orders.php?oID={$smarty.request.oID}&amp;action=update_history">
+			<input type="hidden" name="tk" value="{$gBitUser->mTicket}"/>
+			<input type="hidden" name="orders_status_history_id" value="{$historyId}"/>
+			<textarea class="form-control" name="comments" rows="4" wrap="soft">{$gBitOrder->mHistory[ix].comments|escape}</textarea>
+			{if $gBitOrder->mHistory[ix].customer_notified == '1'}
+				{formhelp note="The customer was emailed this note. Saving does not email them again; the emailed text is kept in a new history entry."}
+			{/if}
+			<input type="submit" class="btn btn-primary btn-sm" value="{tr}Save Note{/tr}"/>
+			<input type="reset" class="btn btn-default btn-sm" value="{tr}Cancel{/tr}" onclick="$('#history-edit-{$historyId},#history-comment-{$historyId}').toggle();"/>
+		</form>
 		</li>
 	{sectionelse} 
 		<li class="item">{tr}No Order History{/tr}</li>
