@@ -264,8 +264,11 @@ if( !empty( $order ) && is_a( $order, 'CommerceOrder' ) ) {
 				} else {
 					$statusMsg = 'Set order deadline of '.$dateTime;
 				}
-				$order->updateOrder( array( 'deadline_date' => $dateTime ) );
-				$order->updateStatus( array( 'comments' => $statusMsg ) );
+				if( $order->updateOrder( array( 'deadline_date' => $dateTime ) ) ) {
+					$order->updateStatus( array( 'comments' => $statusMsg ) );
+				} else {
+					$messageStack->add_session( 'The deadline was not changed: '.BitBase::getParameter( $order->mErrors, 'deadline' ), 'error' );
+				}
 				zen_redirect(zen_href_link_admin(FILENAME_ORDERS, zen_get_all_get_params(array('action')), 'SSL'));
 				break;
 			case 'update_order':
