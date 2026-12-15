@@ -68,6 +68,7 @@
 	{fieldset legend="Order Comments" class="width100p"}
 		<textarea name="comments" rows="3" class="form-control special-instructions">{$order->info.comments|escape}</textarea>
 	{/fieldset}
+	{include file="bitpackage:bitcommerce/order_services_inc.tpl" serviceName="commerce_checkout_confirmation_tpl"}
 	</div>
 	
 	<div class="col-md-4">

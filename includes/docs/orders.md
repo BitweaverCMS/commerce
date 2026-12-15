@@ -385,6 +385,31 @@ comments stay NULL. A NULL comment with no tag still displays escaped. A
 NULL comment that already contains a tag displays as HTML, so existing
 shipping-change notes keep their prices without a backfill.
 
+## Locked orders
+
+A store can mark one status as the point of no return: an order at or past it is **locked**
+(`CommerceOrder::isLocked()`, a numeric `>=` on the status id, as the order list's At Least filter).
+Config `LOCKED_ORDERS_STATUS_ID`; unset or 0 means no order is ever locked. It is set on
+`admin/orders_status.php`: the status edit box has **Lock orders from this status on** (and **Stop
+locking orders from this status on** on the locked status), stored with `storeConfig()` like
+`COMBINE_ORDERS_STATUS_ID`; the list marks the status **(Locked From Here)**. There is no schema row.
+
+A locked order refuses two things, and only these:
+
+- **The cancelled status** (`getCancelledStatusId()`: config `CANCELLED_ORDERS_STATUS_ID`, -10 as
+  installed). `updateStatus()` sets `mErrors['status']` and returns FALSE before it writes, so every
+  caller is covered and status services are not run. `adjustOrder()` makes the same test first, before
+  any payment is adjusted, so a refused cancel never leaves a refund behind; the order page then shows
+  "The order was not updated: ...". The other negative statuses (refunded, chargeback, fraud) are
+  not refused: they can be true of an order at any stage.
+- **A deadline change.** `updateOrder()` refuses a hash with `deadline_date`
+  (`mErrors['deadline']`); `admin/orders.php` `update_deadline` shows it and writes no history line.
+
+To cancel a locked order, first move it back below the lock by whatever undoes the work that locked
+it. A package that has to act when an order is cancelled registers `commerce_order_status_function`
+([commerce-lifecycle.md](commerce-lifecycle.md), "Order service hooks") and tests
+`status_changed` and `status`.
+
 ## Payment adjustment
 
 `CommerceOrder::adjustOrder()` with `adjust_total=y` rewrites the order total.

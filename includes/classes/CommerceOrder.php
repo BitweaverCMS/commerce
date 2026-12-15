@@ -1300,6 +1300,12 @@ class CommerceOrder extends CommerceOrderBase {
 
 	public function adjustOrder( &$pPaymentParams, &$pSessionParams ) {
 
+		// A locked order is not cancelled: refuse before any payment is adjusted
+		if( $lockError = $this->getLockedStatusError( BitBase::getParameter( $pPaymentParams, 'status' ) ) ) {
+			$this->mErrors['status'] = $lockError;
+			return FALSE;
+		}
+
 		$ret = TRUE;
 		$adjustmentText = tra( 'Order Payment Adjustment' ).' - '.date('Y-m-d H:i');
 		$statusMsg = BitBase::getParameter( $pPaymentParams, 'comments' );
@@ -1336,13 +1342,13 @@ class CommerceOrder extends CommerceOrderBase {
 			}
 		}
 
-		if( $statusMsg || (BitBase::getParameter( $pPaymentParams, 'status' ) != $this->getField( 'orders_status_id' )) ) {
-			$pPaymentParams['comments'] = $statusMsg;
-			if( self::historyCommentHasMarkup( $statusMsg ) ) {
-				$pPaymentParams['format_guid'] = 'html';
-			}
-			$this->updateStatus( $pPaymentParams );
+		// Always run: with no comment and no status change updateStatus() writes nothing,
+		// but order services still see the form (e.g. a package's own checkbox).
+		$pPaymentParams['comments'] = $statusMsg;
+		if( self::historyCommentHasMarkup( $statusMsg ) ) {
+			$pPaymentParams['format_guid'] = 'html';
 		}
+		$this->updateStatus( $pPaymentParams );
 
 		if( $ret ) {
 			if( $adjustTotal = (BitBase::getParameter( $pPaymentParams, 'adjust_total' ) == 'y') ) {
@@ -2092,6 +2098,11 @@ $downloads_check_query = $this->mDb->query("select o.`orders_id`, opd.orders_pro
 
 		$statusChanged = ($this->getStatus() != $status);
 
+		if( $statusCleared && $statusChanged && ($lockError = $this->getLockedStatusError( $status )) ) {
+			$this->mErrors['status'] = $lockError;
+			$statusCleared = FALSE;
+		}
+
 		if( $statusCleared ) {
 			if( $statusChanged || !empty( $comments ) ) {
 				$this->StartTrans();
@@ -2152,12 +2163,72 @@ $downloads_check_query = $this->mDb->query("select o.`orders_id`, opd.orders_pro
 			} else {
 				$this->mErrors['status'] = 'Nothing to change.';
 			}
+
+			// Packages act on a status change, or on their own fields from the status form
+			// (commerce_order_status_form_tpl). A service that did something sets 'handled'.
+			$statusServiceHash = array(
+				'params'         => $pParamHash,
+				'status'         => $status,
+				'status_changed' => $orderUpdated && $statusChanged,
+				'order_updated'  => $orderUpdated,
+				'handled'        => FALSE,
+			);
+			$this->invokeOrderServices( 'commerce_order_status_function', $statusServiceHash );
+			if( !$orderUpdated && $statusServiceHash['handled'] ) {
+				unset( $this->mErrors['status'] );
+				$orderUpdated = TRUE;
+			}
 		}
 		return $orderUpdated;
 	}
 
+	// Calls every active package service registered under $pServiceName as func( $order, &$pHash ).
+	// Order hooks: commerce_order_status_function (updateStatus), commerce_checkout_process_function
+	// (checkout_process after the order is created). A service reports problems in $order->mErrors.
+	public function invokeOrderServices( $pServiceName, &$pHash ) {
+		global $gLibertySystem;
+		if( is_object( $gLibertySystem ) && ( $serviceFunctions = $gLibertySystem->getServiceValues( $pServiceName ) ) ) {
+			foreach( $serviceFunctions as $func ) {
+				if( function_exists( $func ) ) {
+					$func( $this, $pHash );
+				}
+			}
+		}
+	}
+
+	/**
+	 * A locked order is at or past the status the store marked as the point of no return (config
+	 * LOCKED_ORDERS_STATUS_ID, set on the Orders Status admin page; unset or 0 is never): work on it has
+	 * begun. It cannot be moved to the cancelled status and its deadline cannot be changed. A store that
+	 * has to cancel one first moves it back below the lock by whatever undoes that work.
+	 */
+	public function isLocked() {
+		global $gCommerceSystem;
+		$lockStatusId = (int)$gCommerceSystem->getConfig( 'LOCKED_ORDERS_STATUS_ID', 0 );
+		return ( $lockStatusId > 0 && (int)$this->getStatus() >= $lockStatusId );
+	}
+
+	// The status a cancelled order has: config CANCELLED_ORDERS_STATUS_ID, -10 as installed
+	public static function getCancelledStatusId() {
+		global $gCommerceSystem;
+		return (int)$gCommerceSystem->getConfig( 'CANCELLED_ORDERS_STATUS_ID', -10 );
+	}
+
+	// Why this order cannot be given $pStatusId, or NULL when the lock does not stop it
+	public function getLockedStatusError( $pStatusId ) {
+		$ret = NULL;
+		if( $pStatusId !== NULL && $pStatusId !== '' && (int)$pStatusId == self::getCancelledStatusId() && (int)$this->getStatus() != (int)$pStatusId && $this->isLocked() ) {
+			$ret = tra( 'This order is locked and cannot be cancelled: work on it has already begun.' );
+		}
+		return $ret;
+	}
+
 	function updateOrder( $pParamHash ) {
 		$ret = FALSE;
+		if( array_key_exists( 'deadline_date', $pParamHash ) && $this->isLocked() ) {
+			$this->mErrors['deadline'] = tra( 'This order is locked and its deadline cannot be changed: work on it has already begun.' );
+			return $ret;
+		}
 		if( $this->isValid() ) {
 			$this->StartTrans();
 			$this->mDb->associateUpdate( TABLE_ORDERS, $pParamHash, array( 'orders_id' => $this->mOrdersId ) );

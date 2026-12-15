@@ -57,6 +57,12 @@ if (zen_not_null($action)) {
 					$gCommerceSystem->storeConfig( $statusConfigKey, $ordersStatusId, 'Default Status For '.ucfirst( $statusCheck ).' Orders' ); 
 				}
 			}
+			// Orders at or past the locked status cannot be cancelled or given another deadline (order::isLocked())
+			if( BitBase::getParameter( $_POST, 'lock' ) == 'on' ) {
+				$gCommerceSystem->storeConfig( 'LOCKED_ORDERS_STATUS_ID', $ordersStatusId, 'Orders Are Locked From This Status' );
+			} elseif( BitBase::getParameter( $_POST, 'unlock' ) == 'on' ) {
+				$gCommerceSystem->storeConfig( 'LOCKED_ORDERS_STATUS_ID', 0, 'Orders Are Locked From This Status' );
+			}
 
 			zen_redirect(zen_href_link_admin(FILENAME_ORDERS_STATUS, 'orders_status_id=' . $ordersStatusId));
 			break;
@@ -139,6 +145,9 @@ while (!$ordersStatus->EOF) {
 	if ($gCommerceSystem->getConfig( 'COMBINE_ORDERS_STATUS_ID' )  == $ordersStatus->fields['orders_status_id']) {
 		echo ' <strong>(' . tra( 'Combine' ) . ')</strong>';
 	}
+	if( (int)$gCommerceSystem->getConfig( 'LOCKED_ORDERS_STATUS_ID', 0 ) > 0 && $gCommerceSystem->getConfig( 'LOCKED_ORDERS_STATUS_ID' ) == $ordersStatus->fields['orders_status_id'] ) {
+		echo ' <strong>(' . tra( 'Locked From Here' ) . ')</strong>';
+	}
 	echo "</td>\n";
 ?>
 			<td class="dataTableContent" align="right"><?php if (isset($oInfo) && is_object($oInfo) && ($ordersStatus->fields['orders_status_id'] == $oInfo->orders_status_id)) { echo zen_image(DIR_WS_IMAGES . 'icon_arrow_right.gif', ''); } else { echo '<a href="' . zen_href_link_admin(FILENAME_ORDERS_STATUS, 'orders_status_id=' . $ordersStatus->fields['orders_status_id']) . '">' . zen_image(DIR_WS_IMAGES . 'icon_info.gif', IMAGE_ICON_INFO) . '</a>'; } ?>&nbsp;</td>
@@ -200,6 +209,11 @@ switch ($action) {
 		}
 		if ($gCommerceSystem->getConfig( 'COMBINE_ORDERS_STATUS_ID' ) != $oInfo->orders_status_id) {
 			$contents[] = array('text' => '<br>' . zen_draw_selection_field( array( 'type' => 'checkbox', 'name'=>'combine', 'label' => 'Orders must have this status to be combined' ) ));
+		}
+		if( (int)$gCommerceSystem->getConfig( 'LOCKED_ORDERS_STATUS_ID', 0 ) != $oInfo->orders_status_id ) {
+			$contents[] = array('text' => '<br>' . zen_draw_selection_field( array( 'type' => 'checkbox', 'name'=>'lock', 'label' => 'Lock orders from this status on: they cannot be cancelled and their deadline cannot be changed' ) ));
+		} else {
+			$contents[] = array('text' => '<br>' . zen_draw_selection_field( array( 'type' => 'checkbox', 'name'=>'unlock', 'label' => 'Stop locking orders from this status on' ) ));
 		}
 		$contents[] = array('align' => 'center', 'text' => '<br>' . zen_image_submit('button_update.gif', IMAGE_UPDATE) . ' <a href="' . zen_href_link_admin(FILENAME_ORDERS_STATUS, 'orders_status_id=' . $oInfo->orders_status_id) . '">' . zen_image_button('button_cancel.gif', IMAGE_CANCEL) . '</a>');
 		break;
