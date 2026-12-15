@@ -1954,6 +1954,21 @@ $downloads_check_query = $this->mDb->query("select o.`orders_id`, opd.orders_pro
 		return $ret;
 	}
 
+	// Successful charges with a gateway transaction id: the only payments an additional charge or credit can reference.
+	// Excludes failed attempts, refunds (negative amounts), and purchase order / manual rows that have no transaction.
+	public function getChargedPayments() {
+		$ret = array();
+		foreach( $this->mPayments as $paymentId => $paymentHash ) {
+			if( BitBase::getParameter( $paymentHash, 'is_success' ) == 'y'
+				&& BitBase::getParameter( $paymentHash, 'payment_mode' ) == 'charge'
+				&& (float)BitBase::getParameter( $paymentHash, 'payment_amount', 0 ) > 0
+				&& trim( (string)BitBase::getParameter( $paymentHash, 'payment_ref_id', '' ) ) !== '' ) {
+				$ret[$paymentId] = $paymentHash;
+			}
+		}
+		return $ret;
+	}
+
 	function expungeStatus( $pOrdersStatusHistoryId ) {
 		$this->mDb->query( "DELETE FROM " . TABLE_ORDERS_STATUS_HISTORY . " WHERE `orders_status_history_id`=?", array( $pOrdersStatusHistoryId ) );
 	}

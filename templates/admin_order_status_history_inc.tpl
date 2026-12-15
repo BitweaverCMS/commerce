@@ -30,7 +30,7 @@
 			<input type="hidden" name="currency_value" value="{$gBitOrder->getField('currency_value')}"/>
 			{/if}
 <select name="payment_ref_id" class="form-control">
-{foreach from=$order->mPayments item=paymentHash}
+{foreach from=$order->getChargedPayments() item=paymentHash}
 	<option value="{$paymentHash.payment_ref_id}">{$paymentHash.payment_ref_id}  =  {$paymentHash.payment_amount} {$paymentHash.payment_currency}</option>
 {/foreach}
 </select>

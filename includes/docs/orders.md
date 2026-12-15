@@ -288,6 +288,14 @@ row class. `bookstore/css/admin.css` paints those cells `#fcf8e3` and
 keeps the text `#333`, because the theme's `.warning` rule would
 otherwise turn the text orange.
 
+The Adjust Order Total reference select (`payment_ref_id` in
+`templates/admin_order_status_history_inc.tpl`) lists only
+`CommerceOrder::getChargedPayments()`: `is_success='y'`,
+`payment_mode='charge'`, a positive amount, and a non-empty
+`payment_ref_id`. Failed attempts, refunds (negative charge rows), and
+purchase order / manual rows have no transaction to charge or credit
+against.
+
 ## Status history
 
 Order history is the staff/customer audit log for an order. It is **not** a
