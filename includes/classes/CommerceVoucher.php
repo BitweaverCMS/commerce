@@ -430,7 +430,7 @@ class CommerceVoucher extends CommerceBase {
 		return $ret;
 	}
 
-	function redeemCoupon( $pCustomerId, $pCode ) {
+	public static function redeemCoupon( $pCustomerId, $pCode ) {
 		global $gBitDb;
 		$ret = FALSE;
 		if( !empty( $pCode ) ) {
@@ -466,7 +466,7 @@ class CommerceVoucher extends CommerceBase {
 		return $ret;
 	}
 
-	function updateCustomerBalance( $pCustomerId, $pCouponId ) {
+	public static function updateCustomerBalance( $pCustomerId, $pCouponId ) {
 		global $gBitDb;
 		if( BitBase::verifyId( $pCustomerId ) ) {
 			$query = "SELECT customer_id, amount FROM " . TABLE_COUPON_GV_CUSTOMER . " WHERE `customer_id` = ?";

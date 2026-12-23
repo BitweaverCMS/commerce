@@ -56,7 +56,7 @@
 			$fromUser = new BitUser( $gv['customer_id'] );
 			$fromUser->load();
 
-			if( $couponCode = CommerceVoucher::customerSendCoupon( $fromUser, array( 'email'=>$fromUser->getField( 'email' ), 'to_name'=>$fromUser->getDisplayName() ), $gv['amount'] ) ) {
+			if( $couponCode = (new CommerceVoucher())->customerSendCoupon( $fromUser, array( 'email'=>$fromUser->getField( 'email' ), 'to_name'=>$fromUser->getDisplayName() ), $gv['amount'] ) ) {
 
 				$gBitSmarty->assign( 'gvAmount', $currencies->format( $gv['amount'] ) );
 
