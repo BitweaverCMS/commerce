@@ -480,6 +480,8 @@ bit_error_log( $pParamHash, $this->mErrors );
 				$message."\n\n".( function_exists( 'bit_error_string' ) ? bit_error_string() : '' ),
 				$safeVars
 			);
+			// an email is not seen by error reporters; the log line carries the same detail to them
+			bit_error_log( 'PAYMENT INFRA: '.$message, $safeVars );
 			return;
 		}
 
@@ -499,6 +501,7 @@ bit_error_log( $pParamHash, $this->mErrors );
 				$count.' unsuccessful payment attempts for this account in the last '.$windowMin.' minutes.'."\n\n".$message."\n\n".( function_exists( 'bit_error_string' ) ? bit_error_string() : '' ),
 				$safeVars
 			);
+			bit_error_log( 'PAYMENT FAILURES: '.$count.' failures in '.$windowMin.'m ('.$message.')', $safeVars );
 		}
 	}
 

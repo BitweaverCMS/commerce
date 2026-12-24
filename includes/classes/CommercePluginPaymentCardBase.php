@@ -100,6 +100,8 @@ abstract class CommercePluginPaymentCardBase extends CommercePluginPaymentBase {
 
 		if( !empty( $_SESSION[$this->code.'_error']['number'] ) ) {
 			$selection['fields'][1]['error'] = $_SESSION[$this->code.'_error']['number'];
+		} elseif( !empty( $_SESSION[$this->code.'_error']['cvv'] ) ) {
+			$selection['fields'][1]['error'] = $_SESSION[$this->code.'_error']['cvv'];
 		}
 
 		if( !empty( $_SESSION[$this->code.'_error']['date'] ) ) {
@@ -120,6 +122,16 @@ abstract class CommercePluginPaymentCardBase extends CommercePluginPaymentBase {
 		} elseif( $this->verifyCreditCard( $pPaymentParams ) ) {
 			if( !$this->getPaymentOwner( $pPaymentParams ) ) {
 				$this->mErrors['owner'] = tra( 'Please enter the name card holders name as it is written on the card.' );
+			}
+			// American Express prints a 4 digit code on the front, every other card a 3 digit code on the back
+			if( ($cvv = trim( (string)$this->getParameter( $pPaymentParams, 'payment_cvv', '' ) )) !== '' ) {
+				if( BitBase::getParameter( $pPaymentParams, 'payment_type' ) == 'American Express' ) {
+					if( !preg_match( '/^[0-9]{4}$/', $cvv ) ) {
+						$this->mErrors['cvv'] = tra( 'Enter the 4 digit code on the front of the card.' );
+					}
+				} elseif( !preg_match( '/^[0-9]{3}$/', $cvv ) ) {
+					$this->mErrors['cvv'] = tra( 'Enter the 3 digit code on the back of the card.' );
+				}
 			}
 			if( preg_match( '/^37/', $pPaymentParams['payment_number'] ) && BitBase::getParameter( $pOrder->info, 'currency', $gCommerceSystem->getConfig( 'DEFAULT_CURRENCY' ) ) != 'USD' ) {
 				 $this->mErrors['number'] = tra( 'American Express cannot process transactions in currencies other than USD. Change the currency in your cart, or use a different card.' );

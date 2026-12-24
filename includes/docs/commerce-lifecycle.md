@@ -217,13 +217,23 @@ Failures are classified by the payment plugin (`classifyPaymentFailure()`):
 
 | Class | `payment_status` | Email |
 |---|---|---|
-| Customer (issuer decline, CVV/AVS, bad card data, Payflow 7/12/23/24/114, Braintree 2xxx, Braintree `Gateway Rejected: duplicate`) | `declined` or `invalid` | None, unless the same `customers_id` (else `user_id`, else IP) reaches `PAYMENT_FAIL_ALERT_THRESHOLD` (default 5) unsuccessful rows in `PAYMENT_FAIL_ALERT_WINDOW_MINUTES` (default 15). That sends one `PAYMENT FAILURES` email. Config keys live in Customer Details (`configuration_group_id` 5). |
+| Customer (issuer decline, CVV/AVS, bad card data, Payflow 7/12/23/24/114, Braintree 2xxx, Braintree card / billing validation 817xx / 818xx, Braintree `Gateway Rejected: duplicate`) | `declined` or `invalid` | None, unless the same `customers_id` (else `user_id`, else IP) reaches `PAYMENT_FAIL_ALERT_THRESHOLD` (default 5) unsuccessful rows in `PAYMENT_FAIL_ALERT_WINDOW_MINUTES` (default 15). That sends one `PAYMENT FAILURES` email. Config keys live in Customer Details (`configuration_group_id` 5). |
 | Infra (CURL, merchant auth, malformed response, Payflow unknown RESULT, Braintree 3xxx/exception) | `infra` | Immediate `PAYMENT INFRA` to `ERROR_EMAIL`. Unknown gateway codes stay infra. |
 
 Staff inspect the log at `admin/payment_failures.php`. Do not call
 `bit_error_email('PAYMENT ERROR…')` from a payment plugin for ordinary
-declines. Card-base does not validate CVV length locally; Payflow may return
-“CVV must be 4 digits…” as a customer field error (RESULT 7).
+declines. Both alert emails are repeated through `bit_error_log()` with the
+same sanitized payment row, because an email never reaches the Sentry /
+GlitchTip reporter. A Braintree validation failure has no transaction; its
+first `errors->deepAll()` code is the `payment_result` (81707 is the CVV
+length rule).
+
+Card-base `verifyPayment()` rejects a typed CVV that is not 4 digits for
+American Express or 3 for any other card (`mErrors['cvv']`, shown on the card
+number row), so it never reaches the gateway. An empty CVV is left to the
+gateway rule. Braintree's `javascript_validation()` applies the same rule
+before submit, and the CVV input carries `inputmode="numeric"
+pattern="[0-9]{3,4}"`.
 
 **Apple Pay, Google Pay, PayPal and Venmo** are tenders of `braintree_api`,
 not modules: `payment_method` stays `braintree_api`, so refunds, voids and

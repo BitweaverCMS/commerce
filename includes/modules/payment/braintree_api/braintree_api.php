@@ -126,9 +126,10 @@ class braintree_api extends CommercePluginPaymentCardBase {
                 '      jQuery(\'[name="payment_number"]\').addClass("missing");' . "\n" .
                 '      jQuery(\'[name="payment_number"]\').after(\' <span class="alert validation">\' + \'' . addslashes(nl2br(stripslashes(str_replace('\\n', '', $this->getModuleConfigValue( '_TEXT_JS_CC_NUMBER' ))))) . '\' + \'</span>\');' . "\n" .
                 '    }' . "\n" .
-                '    if(document.checkout_payment.payment_cvv.disabled == false && (cc_checkcode == "" || cc_checkcode.length < 3 || cc_checkcode.length > 4)) {' . "\n" .
+                '    var cc_isamex = /^3[47]/.test(payment_number.replace(/\\D/g, ""));' . "\n" .
+                '    if(document.checkout_payment.payment_cvv.disabled == false && !(cc_isamex ? /^[0-9]{4}$/ : /^[0-9]{3}$/).test(cc_checkcode)) {' . "\n" .
                 '      jQuery(\'[name="payment_cvv"]\').addClass("missing");' . "\n" .
-                '      jQuery(\'[name="payment_cvv"]\').siblings(\'small\').after(\' <span class="alert validation">\' + \'' . addslashes(nl2br(stripslashes(str_replace('\\n', '', $this->getModuleConfigValue( '_TEXT_JS_CC_CVV' ))))) . '\' + \'</span>\');' . "\n" .
+                '      jQuery(\'[name="payment_cvv"]\').after(\' <span class="alert validation">\' + (cc_isamex ? \'' . addslashes( tra( 'Enter the 4 digit code on the front of the card.' ) ) . '\' : \'' . addslashes( tra( 'Enter the 3 digit code on the back of the card.' ) ) . '\') + \'</span>\');' . "\n" .
                 '      error = 1;' . "\n" .
                 '    }' . "\n" .
                 '  }' . "\n";
@@ -188,7 +189,7 @@ class braintree_api extends CommercePluginPaymentCardBase {
 							array(	'title' => tra( 'Name On Card' ),
 									'field' => '<div class="row"><div class="col-sm-12">' . zen_draw_input_field('payment_owner', $defaultName, 'id="' . $this->code . '-payment-owner"' . $onFocus . ' autocomplete="off"') . '</div></div>',
 							),
-							array(	'field' => '<div class="row"><div class="col-xs-8 col-sm-7"><label class="control-label"><i class="fa fal fa-credit-card"></i> '.tra( 'Card Number' ).'</label>' . zen_draw_input_field('payment_number', BitBase::getParameter( $_SESSION, 'payment_number' ), 'id="' . $this->code . '-cc-number" inputmode="numeric" pattern="[0-9\s]{13,19}"' . $onFocus . ' autocomplete="cc-number"', 'tel') . '</div><div class="col-xs-4 col-sm-5"><label class="control-label">' . tra( 'CVC Code' ) . '</label>' . zen_draw_input_field('payment_cvv', BitBase::getParameter( $_SESSION, 'payment_cvv' ), 'size="4" maxlength="4"' . ' id="' . $this->code . '-cc-cvv"' . $onFocus . ' autocomplete="cc-csc"', 'tel')  . '</div></div>',
+							array(	'field' => '<div class="row"><div class="col-xs-8 col-sm-7"><label class="control-label"><i class="fa fal fa-credit-card"></i> '.tra( 'Card Number' ).'</label>' . zen_draw_input_field('payment_number', BitBase::getParameter( $_SESSION, 'payment_number' ), 'id="' . $this->code . '-cc-number" inputmode="numeric" pattern="[0-9\s]{13,19}"' . $onFocus . ' autocomplete="cc-number"', 'tel') . '</div><div class="col-xs-4 col-sm-5"><label class="control-label">' . tra( 'CVC Code' ) . '</label>' . zen_draw_input_field('payment_cvv', BitBase::getParameter( $_SESSION, 'payment_cvv' ), 'size="4" maxlength="4" inputmode="numeric" pattern="[0-9]{3,4}"' . ' id="' . $this->code . '-cc-cvv"' . $onFocus . ' autocomplete="cc-csc"', 'tel')  . '</div></div>',
 							),
 							array(	'title' => tra( 'Expiration Date' ),
 									'field' => '<div class="row"><div class="col-xs-7 col-sm-8 col-md-9">' . zen_draw_pull_down_menu('payment_expires_month', $expires_month, BitBase::getParameter( $_SESSION, 'payment_expires_month', date('m') ), 'id="' . $this->code . '-cc-expires-month" class="input-small" autocomplete="cc-exp-month" ') . '</div><div class="col-xs-5 col-sm-4 col-md-3">' . zen_draw_pull_down_menu('payment_expires_year', $expires_year, substr( BitBase::getParameter( $_SESSION, 'payment_expires_year', (date('Y') + 1) ), -2 ), 'id="' . $this->code . '-cc-expires-year" class="input-small" autocomplete="cc-exp-year" ') . '</div></div>'
@@ -202,6 +203,8 @@ class braintree_api extends CommercePluginPaymentCardBase {
 
 		if( !empty( $_SESSION[$this->code.'_error']['number'] ) ) {
 			$selection['fields'][1]['error'] = $_SESSION[$this->code.'_error']['number'];
+		} elseif( !empty( $_SESSION[$this->code.'_error']['cvv'] ) ) {
+			$selection['fields'][1]['error'] = $_SESSION[$this->code.'_error']['cvv'];
 		}
 
 		if( !empty( $_SESSION[$this->code.'_error']['date'] ) ) {
@@ -564,8 +567,11 @@ class braintree_api extends CommercePluginPaymentCardBase {
 						$this->mErrors['process_payment'] = tra( 'That payment authorization has expired or was already used. Review your order and pay again.' );
 					}
 
+					// Rejected card or billing data never reaches the processor; its validation code is the result.
+					$validationCode = ( $processorCode === '' && $gatewayRejection === '' && $nonceCode === '' ) ? $this->getValidationErrorCode( $result ) : '';
+
 					$logHash['payment_message'] = trim( $this->mErrors['process_payment'] );
-					$logHash['payment_result'] = $processorCode !== '' ? $processorCode : ( $gatewayRejection !== '' ? $gatewayRejection : ( $nonceCode !== '' ? $nonceCode : 'Failure' ) );
+					$logHash['payment_result'] = $processorCode !== '' ? $processorCode : ( $gatewayRejection !== '' ? $gatewayRejection : ( $nonceCode !== '' ? $nonceCode : ( $validationCode !== '' ? $validationCode : 'Failure' ) ) );
 				}
 			} catch (Exception $e) {
 				if( !($msg = $e->getMessage()) ) {
@@ -654,6 +660,10 @@ class braintree_api extends CommercePluginPaymentCardBase {
 			return 'customer';
 		}
 		if( in_array( $code, self::$mNonceErrorCodes, TRUE ) ) {
+			return 'customer';
+		}
+		if( preg_match( '/^81[78]\d\d$/', $code ) ) {
+			// validation of the card (817xx) or billing address (818xx) the customer typed
 			return 'customer';
 		}
 		return parent::classifyPaymentFailure( $pLogHash, $pErrors );
@@ -1178,6 +1188,17 @@ class braintree_api extends CommercePluginPaymentCardBase {
 		if( isset( $pResult->errors ) && is_object( $pResult->errors ) && method_exists( $pResult->errors, 'deepAll' ) ) {
 			foreach( $pResult->errors->deepAll() as $error ) {
 				if( in_array( (string)$error->code, self::$mNonceErrorCodes, TRUE ) ) {
+					return (string)$error->code;
+				}
+			}
+		}
+		return '';
+	}
+
+	protected function getValidationErrorCode( $pResult ) {
+		if( isset( $pResult->errors ) && is_object( $pResult->errors ) && method_exists( $pResult->errors, 'deepAll' ) ) {
+			foreach( $pResult->errors->deepAll() as $error ) {
+				if( !empty( $error->code ) ) {
 					return (string)$error->code;
 				}
 			}
