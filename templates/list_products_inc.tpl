@@ -40,9 +40,9 @@
 			{foreach from=$listProducts key=productsId item=prod}
 				<li class="item {$prod.content_type_guid} {if !$prod.products_status}unavailable{else}{cycle values='odd,even'}{/if}">
 					<div class="img-responsive pull-left">
-					{if $prod.display_url}
+					{if $prod.display_url && !empty($prod.products_image_url)}
 						<a href="{$prod.display_url}">
-							<img class="thumb" src="{$prod.products_image_url}" alt="{$prod.title}" title="{$prod.title}" />
+							<img class="thumb" src="{$prod.products_image_url}" alt="{$prod.title|escape}" title="{$prod.title|escape}" />
 						</a>
 					{/if}
 					</div>

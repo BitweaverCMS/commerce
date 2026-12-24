@@ -65,8 +65,6 @@
 - `zen_address_format()` takes the address array first. Callers that still
   pass osCommerce `(format_id, address, html, boln, eoln)` are shifted;
   a non-array first argument with no address array returns `''`.
-- Advanced search converts `pfrom` / `pto` only when those request keys
-  are present. A keyword search does not send them.
 - `get_content_type()` matches `^GIFT` on `getField( 'products_model', '' )`.
   A null or empty model is not a gift voucher.
 - Checkout shipping's failed-quote message uses `??` for

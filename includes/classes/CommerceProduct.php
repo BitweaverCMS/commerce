@@ -1313,6 +1313,7 @@ If a special exist * 10+9
 			'tag',
 			'commissioned',
 			'search',
+			'find',
 			'lower_price_limit',
 			'upper_price_limit',
 			'content_status_id',
@@ -1410,7 +1411,12 @@ If a special exist * 10+9
 			$pListHash['sort_mode'] = self::LIST_HUMAN_SORT;
 		}
 
+		$requestedUserId = $pListHash['user_id'] ?? NULL;
 		$this->prepGetList( $pListHash );
+		if( !empty( $pListHash['find'] ) && $gBitUser->hasPermission( 'p_bitcommerce_product_search' ) ) {
+			// Liberty limits a user without p_liberty_list_content to their own content. The search permission replaces that.
+			$pListHash['user_id'] = $requestedUserId;
+		}
 
 		$bindVars = array();
 		$selectSql = '';
@@ -1496,6 +1502,14 @@ If a special exist * 10+9
 			$bindVars[] = '%'.$searchTerm.'%';
 		}
 
+		// Title search: every word has to be in the title, in any order. Wildcards typed by the user are literal.
+		if( !empty( $pListHash['find'] ) && is_string( $pListHash['find'] ) ) {
+			foreach( preg_split( '/\s+/', trim( $pListHash['find'] ) ) as $findWord ) {
+				$whereSql .= " AND UPPER( lc.`title` ) LIKE UPPER( ? ) ESCAPE '!' ";
+				$bindVars[] = '%'.str_replace( array( '!', '%', '_' ), array( '!!', '!%', '!_' ), $findWord ).'%';
+			}
+		}
+
 		if( !empty( $pListHash['reviews'] ) ) {
 			$selectSql .= ' , r.`reviews_rating`, rd.`reviews_text` ';
 			$joinSql .= " INNER JOIN " . TABLE_REVIEWS . " r	ON ( p.`products_id` = r.`products_id` ) INNER JOIN " . TABLE_REVIEWS_DESCRIPTION . " rd ON ( r.`reviews_id` = rd.`reviews_id` ) ";
@@ -1517,14 +1531,21 @@ If a special exist * 10+9
 		}
 
 		if( empty( $pListHash['all_status'] ) ) {
-			$whereSql .= " AND p.`products_status` = '1' ";
+			if( !empty( $pListHash['include_own'] ) ) {
+				// public products, plus everything the current user owns
+				$whereSql .= " AND ( ( p.`products_status` = '1' AND lc.`content_status_id` > 0 ) OR lc.`user_id` = ? ) ";
+				$bindVars[] = $gBitUser->isRegistered() ? $gBitUser->mUserId : 0;
+			} else {
+				$whereSql .= " AND p.`products_status` = '1' ";
+			}
 		}
 
 		// This needs to go first since it puts a bindvar in the joinSql
 		array_push( $bindVars, BitBase::verifyIdParameter( $_SESSION, 'languages_id' ) ? $_SESSION['languages_id'] : 1 );
 		$whereSql .= ' AND pd.`language_id`=?';
 
-		$this->getServicesSql( 'content_list_sql_function', $selectSql, $joinSql, $whereSql, $bindVars, NULL, $pListHash );
+		// A title search passes the object, so access control lets a store admin find protected products.
+		$this->getServicesSql( 'content_list_sql_function', $selectSql, $joinSql, $whereSql, $bindVars, (!empty( $pListHash['find'] ) ? $this : NULL), $pListHash );
 
 //		$whereSql = preg_replace( '/^\sAND/', ' ', $whereSql );
 		$pListHash['total_records'] = 0;
@@ -1567,6 +1588,10 @@ If a special exist * 10+9
 					$ret[$productId]['info_page'] = $ret[$productId]['type_handler'].'_info';
 					$ret[$productId]['display_url'] = $ret[$productId]['type_class']::getDisplayUrlFromHash( $ret[$productId] );
 					$ret[$productId]['display_uri'] = $ret[$productId]['type_class']::getDisplayUriFromHash( $ret[$productId] );
+					// skip_thumb_refresh: show the thumbnail that exists, never build one while the list loads.
+					if( !empty( $pListHash['skip_thumb_refresh'] ) ) {
+						$ret[$productId]['skip_thumb_refresh'] = TRUE;
+					}
 					// skip_image_lookup: an empty products_image is resolved by getImageUrlFromHash, which loads the product.
 					if( empty( $ret[$productId]['products_image'] ) && empty( $pListHash['skip_image_lookup'] ) ) {
 						$ret[$productId]['products_image_url'] = $ret[$productId]['type_class']::getImageUrlFromHash( $ret[$productId], $pListHash['thumbnail_size'] );
@@ -1774,17 +1799,28 @@ If a special exist * 10+9
 		$pParamHash['content_type_guid'] = BITPRODUCT_CONTENT_TYPE_GUID;
 
 
+		// a blank name is no name, it must not blank the title
+		if( !empty( $pParamHash['products_name'] ) && trim( (string)(is_array( $pParamHash['products_name'] ) ? current( $pParamHash['products_name'] ) : $pParamHash['products_name']) ) === '' ) {
+			unset( $pParamHash['products_name'] );
+		}
+
 		// 'title' trumps all
 		if( !empty( $pParamHash['title'] ) ) {
-			$pParamHash['products_name'][1] = substr( preg_replace( '/:space:+/m', ' ', trim( strip_tags( $pParamHash['title'] ) ) ), 0, BIT_CONTENT_MAX_TITLE_LEN );
+			// same whitespace in both, so products_name stays a copy of the title
+			$pParamHash['title'] = preg_replace( '/[ \t\r\n]+/', ' ', trim( $pParamHash['title'] ) );
+			$pParamHash['products_name'][1] = substr( trim( strip_tags( $pParamHash['title'] ) ), 0, BIT_CONTENT_MAX_TITLE_LEN );
 		} elseif( !empty( $pParamHash['products_name'] ) ) {
 			if( is_array( $pParamHash['products_name'] ) ) {
 				$pParamHash['title'] = current( $pParamHash['products_name'] );
 			} elseif( is_string( $pParamHash['products_name'] ) ) {
 				$pParamHash['title'] = $pParamHash['products_name'];
 			}
-		} elseif( empty( $_REQUEST['products_id'] ) ) {
+		} elseif( $this->isValid() ? trim( (string)$this->getTitle() ) !== '' : $this->verifyIdParameter( $pParamHash, 'products_id' ) ) {
+			// an existing product and no title was sent, keep the stored one
+			unset( $pParamHash['title'] );
+		} else {
 			$pParamHash['title'] = tra( 'Untitled '.$this->getProductsModel() );
+			$pParamHash['products_name'][1] = $pParamHash['title'];
 		}
 
 		if( empty( $pParamHash['lowest_purchase_price'] ) ) {
@@ -1847,7 +1883,7 @@ If a special exist * 10+9
 
 				$bindVars = array();
 				if( !empty( $pParamHash['products_name'][$language_id] ) ) {
-					$bindVars['products_name'] = substr( zen_db_prepare_input($pParamHash['products_name'][$language_id]), 0, 64 );
+					$bindVars['products_name'] = substr( zen_db_prepare_input($pParamHash['products_name'][$language_id]), 0, BIT_CONTENT_MAX_TITLE_LEN );
 				}
 				if( !empty( $pParamHash['products_description'][$language_id] ) ) {
 					$bindVars['products_description'] = zen_db_prepare_input($pParamHash['products_description'][$language_id]);

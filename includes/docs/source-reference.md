@@ -138,235 +138,447 @@
 - `includes/modules/payment/amazonmws.php:14` — `class amazonmws extends CommercePluginPaymentBase { `
 - `includes/modules/payment/authorizenet.php:25` — `class authorizenet extends CommercePluginPaymentCardBase {`
 - `includes/modules/payment/authorizenet_aim.php:29` — `class authorizenet_aim extends CommercePluginPaymentCardBase {`
-- `includes/modules/payment/braintree_api/braintree_api.php:16` — `class braintree_api extends CommercePluginPaymentCardBase {`
-- `includes/modules/payment/braintree_api/lib/Braintree.php:13` — `class Braintree {`
-- `includes/modules/payment/braintree_api/lib/Braintree/AccountUpdaterDailyReport.php:13` — `class AccountUpdaterDailyReport extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/AchMandate.php:13` — `class AchMandate extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/AddOn.php:4` — `class AddOn extends Modification`
-- `includes/modules/payment/braintree_api/lib/Braintree/AddOnGateway.php:4` — `class AddOnGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/Address.php:29` — `class Address extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/AddressGateway.php:17` — `class AddressGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/AmexExpressCheckoutCard.php:29` — `class AmexExpressCheckoutCard extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/AndroidPayCard.php:33` — `class AndroidPayCard extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/ApplePayCard.php:29` — `class ApplePayCard extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/ApplePayGateway.php:11` — `class ApplePayGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/ApplePayOptions.php:14` — `class ApplePayOptions extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/AuthorizationAdjustment.php:15` — `class AuthorizationAdjustment extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/Base.php:14` — `abstract class Base implements JsonSerializable`
-- `includes/modules/payment/braintree_api/lib/Braintree/BinData.php:4` — `class BinData extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/ClientToken.php:4` — `class ClientToken`
-- `includes/modules/payment/braintree_api/lib/Braintree/ClientTokenGateway.php:6` — `class ClientTokenGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/CoinbaseAccount.php:26` — `class CoinbaseAccount extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/Collection.php:22` — `class Collection implements Countable, IteratorAggregate, ArrayAccess`
-- `includes/modules/payment/braintree_api/lib/Braintree/Configuration.php:12` — `class Configuration`
-- `includes/modules/payment/braintree_api/lib/Braintree/ConnectedMerchantPayPalStatusChanged.php:13` — `class ConnectedMerchantPayPalStatusChanged extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/ConnectedMerchantStatusTransitioned.php:13` — `class ConnectedMerchantStatusTransitioned extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/CredentialsParser.php:12` — `class CredentialsParser`
-- `includes/modules/payment/braintree_api/lib/Braintree/CreditCard.php:31` — `class CreditCard extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/CreditCardGateway.php:18` — `class CreditCardGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/CreditCardVerification.php:4` — `class CreditCardVerification extends Result\CreditCardVerification`
-- `includes/modules/payment/braintree_api/lib/Braintree/CreditCardVerificationGateway.php:4` — `class CreditCardVerificationGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/CreditCardVerificationSearch.php:4` — `class CreditCardVerificationSearch`
-- `includes/modules/payment/braintree_api/lib/Braintree/Customer.php:38` — `class Customer extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/CustomerGateway.php:17` — `class CustomerGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/CustomerSearch.php:4` — `class CustomerSearch`
-- `includes/modules/payment/braintree_api/lib/Braintree/Descriptor.php:4` — `class Descriptor extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Digest.php:8` — `class Digest`
-- `includes/modules/payment/braintree_api/lib/Braintree/Disbursement.php:4` — `class Disbursement extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/DisbursementDetails.php:18` — `class DisbursementDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Discount.php:4` — `class Discount extends Modification`
-- `includes/modules/payment/braintree_api/lib/Braintree/DiscountGateway.php:4` — `class DiscountGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/Dispute.php:18` — `class Dispute extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/Dispute/EvidenceDetails.php:20` — `class EvidenceDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Dispute/StatusHistoryDetails.php:16` — `class StatusHistoryDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Dispute/TransactionDetails.php:21` — `class TransactionDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/DisputeGateway.php:13` — `class DisputeGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/DisputeSearch.php:4` — `class DisputeSearch`
-- `includes/modules/payment/braintree_api/lib/Braintree/DocumentUpload.php:17` — `class DocumentUpload extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/DocumentUploadGateway.php:13` — `class DocumentUploadGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/EndsWithNode.php:4` — `class EndsWithNode`
-- `includes/modules/payment/braintree_api/lib/Braintree/EqualityNode.php:4` — `class EqualityNode extends IsNode`
-- `includes/modules/payment/braintree_api/lib/Braintree/Error/Codes.php:18` — `class Codes`
-- `includes/modules/payment/braintree_api/lib/Braintree/Error/ErrorCollection.php:19` — `class ErrorCollection implements \Countable`
-- `includes/modules/payment/braintree_api/lib/Braintree/Error/Validation.php:21` — `class Validation`
-- `includes/modules/payment/braintree_api/lib/Braintree/Error/ValidationErrorCollection.php:19` — `class ValidationErrorCollection extends Collection`
-- `includes/modules/payment/braintree_api/lib/Braintree/EuropeBankAccount.php:24` — `class EuropeBankAccount extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception.php:10` — `class Exception extends \Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/Authentication.php:13` — `class Authentication extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/Authorization.php:15` — `class Authorization extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/Configuration.php:13` — `class Configuration extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/Connection.php:13` — `class Connection extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/DownForMaintenance.php:12` — `class DownForMaintenance extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/ForgedQueryString.php:16` — `class ForgedQueryString extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/InvalidChallenge.php:6` — `class InvalidChallenge extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/InvalidSignature.php:6` — `class InvalidSignature extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/NotFound.php:12` — `class NotFound extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/SSLCaFileNotFound.php:12` — `class SSLCaFileNotFound extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/SSLCertificate.php:12` — `class SSLCertificate extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/ServerError.php:12` — `class ServerError extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/TestOperationPerformedInProduction.php:12` — `class TestOperationPerformedInProduction extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/Timeout.php:12` — `class Timeout extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/TooManyRequests.php:12` — `class TooManyRequests extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/Unexpected.php:13` — `class Unexpected extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/UpgradeRequired.php:12` — `class UpgradeRequired extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/Exception/ValidationsFailed.php:12` — `class ValidationsFailed extends Exception`
-- `includes/modules/payment/braintree_api/lib/Braintree/FacilitatedDetails.php:4` — `class FacilitatedDetails extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/FacilitatorDetails.php:4` — `class FacilitatorDetails extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/Gateway.php:10` — `class Gateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/GrantedPaymentInstrumentUpdate.php:26` — `class GrantedPaymentInstrumentUpdate extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/Http.php:10` — `class Http`
-- `includes/modules/payment/braintree_api/lib/Braintree/IbanBankAccount.php:16` — `class IbanBankAccount extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/IdealPayment.php:29` — `class IdealPayment extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/IdealPaymentGateway.php:22` — `class IdealPaymentGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/Instance.php:9` — `abstract class Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/IsNode.php:4` — `class IsNode`
-- `includes/modules/payment/braintree_api/lib/Braintree/KeyValueNode.php:4` — `class KeyValueNode`
-- `includes/modules/payment/braintree_api/lib/Braintree/MasterpassCard.php:44` — `class MasterpassCard extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/Merchant.php:4` — `class Merchant extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/MerchantAccount.php:4` — `class MerchantAccount extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/MerchantAccount/AddressDetails.php:6` — `class AddressDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/MerchantAccount/BusinessDetails.php:6` — `class BusinessDetails extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/MerchantAccount/FundingDetails.php:6` — `class FundingDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/MerchantAccount/IndividualDetails.php:6` — `class IndividualDetails extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/MerchantAccountGateway.php:4` — `class MerchantAccountGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/MerchantGateway.php:4` — `class MerchantGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/Modification.php:4` — `class Modification extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/MultipleValueNode.php:6` — `class MultipleValueNode`
-- `includes/modules/payment/braintree_api/lib/Braintree/MultipleValueOrTextNode.php:4` — `class MultipleValueOrTextNode extends MultipleValueNode`
-- `includes/modules/payment/braintree_api/lib/Braintree/OAuthAccessRevocation.php:11` — `class OAuthAccessRevocation extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/OAuthCredentials.php:10` — `class OAuthCredentials extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/OAuthGateway.php:11` — `class OAuthGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/OAuthResult.php:10` — `class OAuthResult extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/PaginatedCollection.php:24` — `class PaginatedCollection implements Iterator`
-- `includes/modules/payment/braintree_api/lib/Braintree/PaginatedResult.php:4` — `class PaginatedResult`
-- `includes/modules/payment/braintree_api/lib/Braintree/PartialMatchNode.php:4` — `class PartialMatchNode extends EqualityNode`
-- `includes/modules/payment/braintree_api/lib/Braintree/PartnerMerchant.php:18` — `class PartnerMerchant extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/PayPalAccount.php:25` — `class PayPalAccount extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/PayPalAccountGateway.php:22` — `class PayPalAccountGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/PaymentInstrumentType.php:4` — `class PaymentInstrumentType`
-- `includes/modules/payment/braintree_api/lib/Braintree/PaymentMethod.php:20` — `class PaymentMethod extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/PaymentMethodGateway.php:22` — `class PaymentMethodGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/PaymentMethodNonce.php:20` — `class PaymentMethodNonce extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/PaymentMethodNonceGateway.php:20` — `class PaymentMethodNonceGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/Plan.php:4` — `class Plan extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/PlanGateway.php:4` — `class PlanGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/RangeNode.php:4` — `class RangeNode`
-- `includes/modules/payment/braintree_api/lib/Braintree/ResourceCollection.php:24` — `class ResourceCollection implements Iterator`
-- `includes/modules/payment/braintree_api/lib/Braintree/Result/CreditCardVerification.php:24` — `class CreditCardVerification`
-- `includes/modules/payment/braintree_api/lib/Braintree/Result/Error.php:36` — `class Error extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/Result/Successful.php:30` — `class Successful extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Result/UsBankAccountVerification.php:25` — `class UsBankAccountVerification`
-- `includes/modules/payment/braintree_api/lib/Braintree/RiskData.php:4` — `class RiskData extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/SettlementBatchSummary.php:4` — `class SettlementBatchSummary extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/SettlementBatchSummaryGateway.php:4` — `class SettlementBatchSummaryGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/SignatureService.php:4` — `class SignatureService`
-- `includes/modules/payment/braintree_api/lib/Braintree/Subscription.php:15` — `class Subscription extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/Subscription/StatusDetails.php:21` — `class StatusDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/SubscriptionGateway.php:17` — `class SubscriptionGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/SubscriptionSearch.php:4` — `class SubscriptionSearch`
-- `includes/modules/payment/braintree_api/lib/Braintree/Test/CreditCardNumbers.php:14` — `class CreditCardNumbers`
-- `includes/modules/payment/braintree_api/lib/Braintree/Test/MerchantAccount.php:10` — `class MerchantAccount`
-- `includes/modules/payment/braintree_api/lib/Braintree/Test/Nonces.php:20` — `class Nonces`
-- `includes/modules/payment/braintree_api/lib/Braintree/Test/Transaction.php:12` — `class Transaction`
-- `includes/modules/payment/braintree_api/lib/Braintree/Test/TransactionAmounts.php:13` — `class TransactionAmounts`
-- `includes/modules/payment/braintree_api/lib/Braintree/Test/VenmoSdk.php:10` — `class VenmoSdk`
-- `includes/modules/payment/braintree_api/lib/Braintree/TestingGateway.php:4` — `class TestingGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/TextNode.php:4` — `class TextNode extends PartialMatchNode`
-- `includes/modules/payment/braintree_api/lib/Braintree/ThreeDSecureInfo.php:4` — `class ThreeDSecureInfo extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction.php:177` — `class Transaction extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/AddressDetails.php:23` — `class AddressDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/AmexExpressCheckoutCardDetails.php:31` — `class AmexExpressCheckoutCardDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/AndroidPayCardDetails.php:33` — `class AndroidPayCardDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/ApplePayCardDetails.php:27` — `class ApplePayCardDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/CoinbaseDetails.php:26` — `class CoinbaseDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/CreditCardDetails.php:24` — `class CreditCardDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/CustomerDetails.php:22` — `class CustomerDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/EuropeBankAccountDetails.php:21` — `class EuropeBankAccountDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/IdealPaymentDetails.php:19` — `class IdealPaymentDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/MasterpassCardDetails.php:36` — `class MasterpassCardDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/PayPalDetails.php:29` — `class PayPalDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/StatusDetails.php:18` — `class StatusDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/SubscriptionDetails.php:16` — `class SubscriptionDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/UsBankAccountDetails.php:23` — `class UsBankAccountDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/VenmoAccountDetails.php:26` — `class VenmoAccountDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/VisaCheckoutCardDetails.php:37` — `class VisaCheckoutCardDetails extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/TransactionGateway.php:19` — `class TransactionGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/TransactionLineItem.php:31` — `class TransactionLineItem extends Instance`
-- `includes/modules/payment/braintree_api/lib/Braintree/TransactionLineItemGateway.php:14` — `class TransactionLineItemGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/TransactionSearch.php:4` — `class TransactionSearch`
-- `includes/modules/payment/braintree_api/lib/Braintree/TransparentRedirect.php:38` — `class TransparentRedirect`
-- `includes/modules/payment/braintree_api/lib/Braintree/TransparentRedirectGateway.php:15` — `class TransparentRedirectGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/UnknownPaymentMethod.php:23` — `class UnknownPaymentMethod extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/UsBankAccount.php:33` — `class UsBankAccount extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/UsBankAccountGateway.php:22` — `class UsBankAccountGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/UsBankAccountVerification.php:21` — `class UsBankAccountVerification extends Result\UsBankAccountVerification`
-- `includes/modules/payment/braintree_api/lib/Braintree/UsBankAccountVerificationGateway.php:22` — `class UsBankAccountVerificationGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/UsBankAccountVerificationSearch.php:4` — `class UsBankAccountVerificationSearch`
-- `includes/modules/payment/braintree_api/lib/Braintree/Util.php:12` — `class Util`
-- `includes/modules/payment/braintree_api/lib/Braintree/VenmoAccount.php:25` — `class VenmoAccount extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/Version.php:8` — `class Version`
-- `includes/modules/payment/braintree_api/lib/Braintree/VisaCheckoutCard.php:45` — `class VisaCheckoutCard extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/WebhookNotification.php:4` — `class WebhookNotification extends Base`
-- `includes/modules/payment/braintree_api/lib/Braintree/WebhookNotificationGateway.php:4` — `class WebhookNotificationGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/WebhookTesting.php:4` — `class WebhookTesting`
-- `includes/modules/payment/braintree_api/lib/Braintree/WebhookTestingGateway.php:4` — `class WebhookTestingGateway`
-- `includes/modules/payment/braintree_api/lib/Braintree/Xml.php:9` — `class Xml`
-- `includes/modules/payment/braintree_api/lib/Braintree/Xml/Generator.php:17` — `class Generator`
-- `includes/modules/payment/braintree_api/lib/Braintree/Xml/Parser.php:14` — `class Parser`
+- `includes/modules/payment/braintree_api/braintree_api.php:16` — `class braintree_api extends CommercePluginPaymentCardBase {
+`
+- `includes/modules/payment/braintree_api/lib/Braintree.php:13` — `class Braintree {
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/AccountUpdaterDailyReport.php:13` — `class AccountUpdaterDailyReport extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/AchMandate.php:13` — `class AchMandate extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/AddOn.php:4` — `class AddOn extends Modification
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/AddOnGateway.php:4` — `class AddOnGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Address.php:29` — `class Address extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/AddressGateway.php:17` — `class AddressGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/AmexExpressCheckoutCard.php:29` — `class AmexExpressCheckoutCard extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/AndroidPayCard.php:33` — `class AndroidPayCard extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/ApplePayCard.php:29` — `class ApplePayCard extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/ApplePayGateway.php:11` — `class ApplePayGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/ApplePayOptions.php:14` — `class ApplePayOptions extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/AuthorizationAdjustment.php:15` — `class AuthorizationAdjustment extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Base.php:14` — `abstract class Base implements JsonSerializable
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/BinData.php:4` — `class BinData extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/ClientToken.php:4` — `class ClientToken
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/ClientTokenGateway.php:6` — `class ClientTokenGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/CoinbaseAccount.php:26` — `class CoinbaseAccount extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Collection.php:22` — `class Collection implements Countable, IteratorAggregate, ArrayAccess
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Configuration.php:12` — `class Configuration
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/ConnectedMerchantPayPalStatusChanged.php:13` — `class ConnectedMerchantPayPalStatusChanged extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/ConnectedMerchantStatusTransitioned.php:13` — `class ConnectedMerchantStatusTransitioned extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/CredentialsParser.php:12` — `class CredentialsParser
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/CreditCard.php:31` — `class CreditCard extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/CreditCardGateway.php:18` — `class CreditCardGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/CreditCardVerification.php:4` — `class CreditCardVerification extends Result\CreditCardVerification
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/CreditCardVerificationGateway.php:4` — `class CreditCardVerificationGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/CreditCardVerificationSearch.php:4` — `class CreditCardVerificationSearch
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Customer.php:38` — `class Customer extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/CustomerGateway.php:17` — `class CustomerGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/CustomerSearch.php:4` — `class CustomerSearch
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Descriptor.php:4` — `class Descriptor extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Digest.php:8` — `class Digest
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Disbursement.php:4` — `class Disbursement extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/DisbursementDetails.php:18` — `class DisbursementDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Discount.php:4` — `class Discount extends Modification
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/DiscountGateway.php:4` — `class DiscountGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Dispute.php:18` — `class Dispute extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Dispute/EvidenceDetails.php:20` — `class EvidenceDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Dispute/StatusHistoryDetails.php:16` — `class StatusHistoryDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Dispute/TransactionDetails.php:21` — `class TransactionDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/DisputeGateway.php:13` — `class DisputeGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/DisputeSearch.php:4` — `class DisputeSearch
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/DocumentUpload.php:17` — `class DocumentUpload extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/DocumentUploadGateway.php:13` — `class DocumentUploadGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/EndsWithNode.php:4` — `class EndsWithNode
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/EqualityNode.php:4` — `class EqualityNode extends IsNode
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Error/Codes.php:18` — `class Codes
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Error/ErrorCollection.php:19` — `class ErrorCollection implements \Countable
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Error/Validation.php:21` — `class Validation
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Error/ValidationErrorCollection.php:19` — `class ValidationErrorCollection extends Collection
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/EuropeBankAccount.php:24` — `class EuropeBankAccount extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception.php:10` — `class Exception extends \Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/Authentication.php:13` — `class Authentication extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/Authorization.php:15` — `class Authorization extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/Configuration.php:13` — `class Configuration extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/Connection.php:13` — `class Connection extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/DownForMaintenance.php:12` — `class DownForMaintenance extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/ForgedQueryString.php:16` — `class ForgedQueryString extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/InvalidChallenge.php:6` — `class InvalidChallenge extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/InvalidSignature.php:6` — `class InvalidSignature extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/NotFound.php:12` — `class NotFound extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/SSLCaFileNotFound.php:12` — `class SSLCaFileNotFound extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/SSLCertificate.php:12` — `class SSLCertificate extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/ServerError.php:12` — `class ServerError extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/TestOperationPerformedInProduction.php:12` — `class TestOperationPerformedInProduction extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/Timeout.php:12` — `class Timeout extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/TooManyRequests.php:12` — `class TooManyRequests extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/Unexpected.php:13` — `class Unexpected extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/UpgradeRequired.php:12` — `class UpgradeRequired extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Exception/ValidationsFailed.php:12` — `class ValidationsFailed extends Exception
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/FacilitatedDetails.php:4` — `class FacilitatedDetails extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/FacilitatorDetails.php:4` — `class FacilitatorDetails extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Gateway.php:10` — `class Gateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/GrantedPaymentInstrumentUpdate.php:26` — `class GrantedPaymentInstrumentUpdate extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Http.php:10` — `class Http
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/IbanBankAccount.php:16` — `class IbanBankAccount extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/IdealPayment.php:29` — `class IdealPayment extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/IdealPaymentGateway.php:22` — `class IdealPaymentGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Instance.php:9` — `abstract class Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/IsNode.php:4` — `class IsNode
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/KeyValueNode.php:4` — `class KeyValueNode
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/MasterpassCard.php:44` — `class MasterpassCard extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Merchant.php:4` — `class Merchant extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/MerchantAccount.php:4` — `class MerchantAccount extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/MerchantAccount/AddressDetails.php:6` — `class AddressDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/MerchantAccount/BusinessDetails.php:6` — `class BusinessDetails extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/MerchantAccount/FundingDetails.php:6` — `class FundingDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/MerchantAccount/IndividualDetails.php:6` — `class IndividualDetails extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/MerchantAccountGateway.php:4` — `class MerchantAccountGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/MerchantGateway.php:4` — `class MerchantGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Modification.php:4` — `class Modification extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/MultipleValueNode.php:6` — `class MultipleValueNode
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/MultipleValueOrTextNode.php:4` — `class MultipleValueOrTextNode extends MultipleValueNode
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/OAuthAccessRevocation.php:11` — `class OAuthAccessRevocation extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/OAuthCredentials.php:10` — `class OAuthCredentials extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/OAuthGateway.php:11` — `class OAuthGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/OAuthResult.php:10` — `class OAuthResult extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/PaginatedCollection.php:24` — `class PaginatedCollection implements Iterator
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/PaginatedResult.php:4` — `class PaginatedResult
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/PartialMatchNode.php:4` — `class PartialMatchNode extends EqualityNode
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/PartnerMerchant.php:18` — `class PartnerMerchant extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/PayPalAccount.php:25` — `class PayPalAccount extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/PayPalAccountGateway.php:22` — `class PayPalAccountGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/PaymentInstrumentType.php:4` — `class PaymentInstrumentType
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/PaymentMethod.php:20` — `class PaymentMethod extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/PaymentMethodGateway.php:22` — `class PaymentMethodGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/PaymentMethodNonce.php:20` — `class PaymentMethodNonce extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/PaymentMethodNonceGateway.php:20` — `class PaymentMethodNonceGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Plan.php:4` — `class Plan extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/PlanGateway.php:4` — `class PlanGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/RangeNode.php:4` — `class RangeNode
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/ResourceCollection.php:24` — `class ResourceCollection implements Iterator
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Result/CreditCardVerification.php:24` — `class CreditCardVerification
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Result/Error.php:36` — `class Error extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Result/Successful.php:30` — `class Successful extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Result/UsBankAccountVerification.php:25` — `class UsBankAccountVerification
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/RiskData.php:4` — `class RiskData extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/SettlementBatchSummary.php:4` — `class SettlementBatchSummary extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/SettlementBatchSummaryGateway.php:4` — `class SettlementBatchSummaryGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/SignatureService.php:4` — `class SignatureService
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Subscription.php:15` — `class Subscription extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Subscription/StatusDetails.php:21` — `class StatusDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/SubscriptionGateway.php:17` — `class SubscriptionGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/SubscriptionSearch.php:4` — `class SubscriptionSearch
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Test/CreditCardNumbers.php:14` — `class CreditCardNumbers
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Test/MerchantAccount.php:10` — `class MerchantAccount
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Test/Nonces.php:20` — `class Nonces
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Test/Transaction.php:12` — `class Transaction
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Test/TransactionAmounts.php:13` — `class TransactionAmounts
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Test/VenmoSdk.php:10` — `class VenmoSdk
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/TestingGateway.php:4` — `class TestingGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/TextNode.php:4` — `class TextNode extends PartialMatchNode
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/ThreeDSecureInfo.php:4` — `class ThreeDSecureInfo extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction.php:177` — `class Transaction extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/AddressDetails.php:23` — `class AddressDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/AmexExpressCheckoutCardDetails.php:31` — `class AmexExpressCheckoutCardDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/AndroidPayCardDetails.php:33` — `class AndroidPayCardDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/ApplePayCardDetails.php:27` — `class ApplePayCardDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/CoinbaseDetails.php:26` — `class CoinbaseDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/CreditCardDetails.php:24` — `class CreditCardDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/CustomerDetails.php:22` — `class CustomerDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/EuropeBankAccountDetails.php:21` — `class EuropeBankAccountDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/IdealPaymentDetails.php:19` — `class IdealPaymentDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/MasterpassCardDetails.php:36` — `class MasterpassCardDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/PayPalDetails.php:29` — `class PayPalDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/StatusDetails.php:18` — `class StatusDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/SubscriptionDetails.php:16` — `class SubscriptionDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/UsBankAccountDetails.php:23` — `class UsBankAccountDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/VenmoAccountDetails.php:26` — `class VenmoAccountDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Transaction/VisaCheckoutCardDetails.php:37` — `class VisaCheckoutCardDetails extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/TransactionGateway.php:19` — `class TransactionGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/TransactionLineItem.php:31` — `class TransactionLineItem extends Instance
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/TransactionLineItemGateway.php:14` — `class TransactionLineItemGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/TransactionSearch.php:4` — `class TransactionSearch
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/TransparentRedirect.php:38` — `class TransparentRedirect
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/TransparentRedirectGateway.php:15` — `class TransparentRedirectGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/UnknownPaymentMethod.php:23` — `class UnknownPaymentMethod extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/UsBankAccount.php:33` — `class UsBankAccount extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/UsBankAccountGateway.php:22` — `class UsBankAccountGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/UsBankAccountVerification.php:21` — `class UsBankAccountVerification extends Result\UsBankAccountVerification
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/UsBankAccountVerificationGateway.php:22` — `class UsBankAccountVerificationGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/UsBankAccountVerificationSearch.php:4` — `class UsBankAccountVerificationSearch
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Util.php:12` — `class Util
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/VenmoAccount.php:25` — `class VenmoAccount extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Version.php:8` — `class Version
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/VisaCheckoutCard.php:45` — `class VisaCheckoutCard extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/WebhookNotification.php:4` — `class WebhookNotification extends Base
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/WebhookNotificationGateway.php:4` — `class WebhookNotificationGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/WebhookTesting.php:4` — `class WebhookTesting
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/WebhookTestingGateway.php:4` — `class WebhookTestingGateway
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Xml.php:9` — `class Xml
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Xml/Generator.php:17` — `class Generator
+`
+- `includes/modules/payment/braintree_api/lib/Braintree/Xml/Parser.php:14` — `class Parser
+`
 - `includes/modules/payment/cc.php:25` — `class cc extends CommercePluginPaymentCardBase {`
 - `includes/modules/payment/cod.php:20` — `class cod extends CommercePluginPaymentBase {`
 - `includes/modules/payment/moneyorder.php:25` — `class moneyorder extends CommercePluginPaymentBase {`
 - `includes/modules/payment/payflowpro.php:16` — `class payflowpro extends CommercePluginPaymentCardBase {`
 - `includes/modules/payment/paypal/paypal.php:31` — `class paypal extends CommercePluginPaymentBase {`
 - `includes/modules/payment/purchase_order.php:20` — `class purchase_order extends CommercePluginPaymentBase {`
-- `includes/modules/shipping/auspost/auspost.php:35` — `class auspost extends CommercePluginShippingBase {`
-- `includes/modules/shipping/canadapost/canadapost.php:31` — `class canadapost extends CommercePluginShippingBase {`
+- `includes/modules/shipping/auspost/auspost.php:35` — `class auspost extends CommercePluginShippingBase {
+`
+- `includes/modules/shipping/canadapost/canadapost.php:31` — `class canadapost extends CommercePluginShippingBase {
+`
 - `includes/modules/shipping/fedexrest.php:20` — `class fedexrest extends CommercePluginShippingBase {`
 - `includes/modules/shipping/fixed.php:13` — `class fixed extends CommercePluginShippingRateTableBase {`
 - `includes/modules/shipping/flat.php:13` — `class flat extends CommercePluginShippingBase {`
 - `includes/modules/shipping/freeshipper.php:13` — `class freeshipper extends CommercePluginShippingBase {`
 - `includes/modules/shipping/item.php:13` — `class item extends CommercePluginShippingBase {`
-- `includes/modules/shipping/purolator/nusoap/class.nusoap_base.php:85` — `class nusoap_base {`
-- `includes/modules/shipping/purolator/nusoap/class.soap_fault.php:14` — `class nusoap_fault extends nusoap_base {`
-- `includes/modules/shipping/purolator/nusoap/class.soap_fault.php:86` — `class soap_fault extends nusoap_fault {`
-- `includes/modules/shipping/purolator/nusoap/class.soap_parser.php:15` — `class nusoap_parser extends nusoap_base {`
-- `includes/modules/shipping/purolator/nusoap/class.soap_parser.php:639` — `class soap_parser extends nusoap_parser {`
-- `includes/modules/shipping/purolator/nusoap/class.soap_server.php:1123` — `class soap_server extends nusoap_server {`
-- `includes/modules/shipping/purolator/nusoap/class.soap_server.php:16` — `class nusoap_server extends nusoap_base {`
-- `includes/modules/shipping/purolator/nusoap/class.soap_transport_http.php:15` — `class soap_transport_http extends nusoap_base {`
-- `includes/modules/shipping/purolator/nusoap/class.soap_val.php:17` — `class soapval extends nusoap_base {`
-- `includes/modules/shipping/purolator/nusoap/class.soapclient.php:26` — `class nusoap_client extends nusoap_base  {`
-- `includes/modules/shipping/purolator/nusoap/class.soapclient.php:988` — `	class soapclient extends nusoap_client {`
-- `includes/modules/shipping/purolator/nusoap/class.wsdl.php:15` — `class wsdl extends nusoap_base {`
-- `includes/modules/shipping/purolator/nusoap/class.wsdlcache.php:18` — `class nusoap_wsdlcache {`
-- `includes/modules/shipping/purolator/nusoap/class.wsdlcache.php:207` — `class wsdlcache extends nusoap_wsdlcache {`
-- `includes/modules/shipping/purolator/nusoap/class.xmlschema.php:15` — `class nusoap_xmlschema extends nusoap_base  {`
-- `includes/modules/shipping/purolator/nusoap/class.xmlschema.php:969` — `class XMLSchema extends nusoap_xmlschema {`
-- `includes/modules/shipping/purolator/nusoap/nusoap.php:1007` — `class nusoap_fault extends nusoap_base {`
-- `includes/modules/shipping/purolator/nusoap/nusoap.php:1079` — `class soap_fault extends nusoap_fault {`
-- `includes/modules/shipping/purolator/nusoap/nusoap.php:1095` — `class nusoap_xmlschema extends nusoap_base  {`
-- `includes/modules/shipping/purolator/nusoap/nusoap.php:2049` — `class XMLSchema extends nusoap_xmlschema {`
-- `includes/modules/shipping/purolator/nusoap/nusoap.php:2067` — `class soapval extends nusoap_base {`
-- `includes/modules/shipping/purolator/nusoap/nusoap.php:2169` — `class soap_transport_http extends nusoap_base {`
-- `includes/modules/shipping/purolator/nusoap/nusoap.php:3474` — `class nusoap_server extends nusoap_base {`
-- `includes/modules/shipping/purolator/nusoap/nusoap.php:4581` — `class soap_server extends nusoap_server {`
-- `includes/modules/shipping/purolator/nusoap/nusoap.php:4597` — `class wsdl extends nusoap_base {`
-- `includes/modules/shipping/purolator/nusoap/nusoap.php:6532` — `class nusoap_parser extends nusoap_base {`
-- `includes/modules/shipping/purolator/nusoap/nusoap.php:7156` — `class soap_parser extends nusoap_parser {`
-- `includes/modules/shipping/purolator/nusoap/nusoap.php:7183` — `class nusoap_client extends nusoap_base  {`
-- `includes/modules/shipping/purolator/nusoap/nusoap.php:8145` — `	class soapclient extends nusoap_client {`
-- `includes/modules/shipping/purolator/nusoap/nusoap.php:85` — `class nusoap_base {`
-- `includes/modules/shipping/purolator/nusoap/nusoapmime.php:271` — `	class soapclientmime extends nusoap_client_mime {`
-- `includes/modules/shipping/purolator/nusoap/nusoapmime.php:284` — `class nusoap_server_mime extends nusoap_server {`
-- `includes/modules/shipping/purolator/nusoap/nusoapmime.php:498` — `class nusoapservermime extends nusoap_server_mime {`
-- `includes/modules/shipping/purolator/nusoap/nusoapmime.php:54` — `class nusoap_client_mime extends nusoap_client {`
+- `includes/modules/shipping/purolator/nusoap/class.nusoap_base.php:85` — `class nusoap_base {
+`
+- `includes/modules/shipping/purolator/nusoap/class.soap_fault.php:14` — `class nusoap_fault extends nusoap_base {
+`
+- `includes/modules/shipping/purolator/nusoap/class.soap_fault.php:86` — `class soap_fault extends nusoap_fault {
+`
+- `includes/modules/shipping/purolator/nusoap/class.soap_parser.php:15` — `class nusoap_parser extends nusoap_base {
+`
+- `includes/modules/shipping/purolator/nusoap/class.soap_parser.php:639` — `class soap_parser extends nusoap_parser {
+`
+- `includes/modules/shipping/purolator/nusoap/class.soap_server.php:1123` — `class soap_server extends nusoap_server {
+`
+- `includes/modules/shipping/purolator/nusoap/class.soap_server.php:16` — `class nusoap_server extends nusoap_base {
+`
+- `includes/modules/shipping/purolator/nusoap/class.soap_transport_http.php:15` — `class soap_transport_http extends nusoap_base {
+`
+- `includes/modules/shipping/purolator/nusoap/class.soap_val.php:17` — `class soapval extends nusoap_base {
+`
+- `includes/modules/shipping/purolator/nusoap/class.soapclient.php:26` — `class nusoap_client extends nusoap_base  {
+`
+- `includes/modules/shipping/purolator/nusoap/class.soapclient.php:988` — `	class soapclient extends nusoap_client {
+`
+- `includes/modules/shipping/purolator/nusoap/class.wsdl.php:15` — `class wsdl extends nusoap_base {
+`
+- `includes/modules/shipping/purolator/nusoap/class.wsdlcache.php:18` — `class nusoap_wsdlcache {
+`
+- `includes/modules/shipping/purolator/nusoap/class.wsdlcache.php:207` — `class wsdlcache extends nusoap_wsdlcache {
+`
+- `includes/modules/shipping/purolator/nusoap/class.xmlschema.php:15` — `class nusoap_xmlschema extends nusoap_base  {
+`
+- `includes/modules/shipping/purolator/nusoap/class.xmlschema.php:969` — `class XMLSchema extends nusoap_xmlschema {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoap.php:1007` — `class nusoap_fault extends nusoap_base {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoap.php:1079` — `class soap_fault extends nusoap_fault {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoap.php:1095` — `class nusoap_xmlschema extends nusoap_base  {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoap.php:2049` — `class XMLSchema extends nusoap_xmlschema {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoap.php:2067` — `class soapval extends nusoap_base {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoap.php:2169` — `class soap_transport_http extends nusoap_base {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoap.php:3474` — `class nusoap_server extends nusoap_base {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoap.php:4581` — `class soap_server extends nusoap_server {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoap.php:4597` — `class wsdl extends nusoap_base {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoap.php:6532` — `class nusoap_parser extends nusoap_base {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoap.php:7156` — `class soap_parser extends nusoap_parser {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoap.php:7183` — `class nusoap_client extends nusoap_base  {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoap.php:8145` — `	class soapclient extends nusoap_client {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoap.php:85` — `class nusoap_base {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoapmime.php:271` — `	class soapclientmime extends nusoap_client_mime {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoapmime.php:284` — `class nusoap_server_mime extends nusoap_server {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoapmime.php:498` — `class nusoapservermime extends nusoap_server_mime {
+`
+- `includes/modules/shipping/purolator/nusoap/nusoapmime.php:54` — `class nusoap_client_mime extends nusoap_client {
+`
 - `includes/modules/shipping/purolator/purolator.php:23` — `class purolator extends CommercePluginShippingBase {`
 - `includes/modules/shipping/storepickup.php:13` — `class storepickup extends CommercePluginShippingRateTableBase {`
 - `includes/modules/shipping/supersaver.php:13` — `class supersaver extends CommercePluginShippingBase {`
 - `includes/modules/shipping/table.php:13` — `class table extends CommercePluginShippingBase {`
 - `includes/modules/shipping/upsoauth/UpsOAuthApi.php:11` — `class UpsOAuthApi extends CommerceBase`
 - `includes/modules/shipping/upsoauth/upsoauth.php:17` — `class upsoauth extends CommercePluginShippingBase`
-- `includes/modules/shipping/usps.php:29` — `class usps extends CommercePluginShippingBase`
+- `includes/modules/shipping/usps.php:29` — `class usps extends CommercePluginShippingBase
+`
 - `includes/modules/shipping/zones.php:108` — `class zones extends CommercePluginShippingBase {`
 
 ## Web-facing PHP controllers
@@ -486,11 +698,6 @@
 - `pages/account_password/jscript_form_check.php`
 - `pages/address_book/address_book.php`
 - `pages/address_book/states.php`
-- `pages/advanced_search/advanced_search.php`
-- `pages/advanced_search/header_php.php`
-- `pages/advanced_search/jscript_main.php`
-- `pages/advanced_search_result/advanced_search_result.php`
-- `pages/advanced_search_result/header_php.php`
 - `pages/batch_order/batch_order.php`
 - `pages/checkout_confirmation/checkout_confirmation.php`
 - `pages/checkout_payment/checkout_payment.php`
@@ -561,9 +768,6 @@
 - `pages/popup_image_additional/header_php.php`
 - `pages/popup_image_additional/jscript_main.php`
 - `pages/popup_image_additional/popup_image_additional.php`
-- `pages/popup_search_help/header_php.php`
-- `pages/popup_search_help/jscript_main.php`
-- `pages/popup_search_help/popup_search_help.php`
 - `pages/privacy/header_php.php`
 - `pages/privacy/privacy.php`
 - `pages/product_free_shipping_info/header_php.php`
@@ -594,6 +798,8 @@
 - `pages/redirect/header_php.php`
 - `pages/reviews/header_php.php`
 - `pages/reviews/reviews.php`
+- `pages/search/header_php.php`
+- `pages/search/search.php`
 - `pages/shippinginfo/header_php.php`
 - `pages/shippinginfo/shippinginfo.php`
 - `pages/shopping_cart/shopping_cart.php`
@@ -702,7 +908,6 @@ No table declaration was mechanically identified. Inspect schema files and runti
 - `templates/admin_stats_sales_by_option_inc.tpl`
 - `templates/admin_stats_sales_by_type_inc.tpl`
 - `templates/admin_uninterested_customers.tpl`
-- `templates/bitcommerce_mini_search.tpl`
 - `templates/breadcrumbs_inc.tpl`
 - `templates/center_list_products.tpl`
 - `templates/center_orders_history.tpl`

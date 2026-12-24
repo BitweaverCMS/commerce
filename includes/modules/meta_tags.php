@@ -51,7 +51,6 @@
 
 // Get different meta tag values depending on main_page values
   switch ($_REQUEST['main_page']) {
-  case 'advanced_search':
   case 'account_edit':
   case 'account_history':
   case 'account_history_info':
@@ -61,12 +60,6 @@
     define('META_TAG_TITLE', HEADING_TITLE );
     define('META_TAG_DESCRIPTION', TITLE . PRIMARY_SECTION . NAVBAR_TITLE_1 . SECONDARY_SECTION . KEYWORDS);
     define('META_TAG_KEYWORDS', KEYWORDS . ' ' . NAVBAR_TITLE_1);
-    break;
-
-  case 'advanced_search_result':
-    define('META_TAG_TITLE', NAVBAR_TITLE_2 );
-    define('META_TAG_DESCRIPTION', TITLE . PRIMARY_SECTION . NAVBAR_TITLE_2 . SECONDARY_SECTION . KEYWORDS);
-    define('META_TAG_KEYWORDS', KEYWORDS . ' ' . NAVBAR_TITLE_2);
     break;
 
   case 'checkout_confirmation':
@@ -132,12 +125,6 @@
     define('META_TAG_TITLE', $meta_products_name );
     define('META_TAG_DESCRIPTION', TITLE . PRIMARY_SECTION . $meta_products_name . SECONDARY_SECTION . KEYWORDS);
     define('META_TAG_KEYWORDS', KEYWORDS . ' ' . $meta_products_name);
-    break;
-
-  case 'popup_search_help':
-    define('META_TAG_TITLE', HEADING_SEARCH_HELP );
-    define('META_TAG_DESCRIPTION', TITLE . PRIMARY_SECTION . HEADING_SEARCH_HELP . SECONDARY_SECTION . KEYWORDS);
-    define('META_TAG_KEYWORDS', KEYWORDS . ' ' . HEADING_SEARCH_HELP);
     break;
 
 // unless otherwise required product_reviews uses the same settings as product_reviews_info and other _info pages

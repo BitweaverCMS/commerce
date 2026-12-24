@@ -1,3 +1,4 @@
+{include file="bitpackage:bitcommerce/mod_search.tpl"}
 <h1>{$smart.const.HEADING_TITLE}</h1>
 <p class="greetUser">
 	{tr}Welcome{/tr} 	

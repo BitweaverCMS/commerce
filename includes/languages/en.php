@@ -92,7 +92,6 @@ define('CATEGORIES_BOX_HEADING_PRODUCTS_ALL', 'All Products ...');
 
 // quick_find box text in sideboxes/quick_find.php
 define('BOX_HEADING_SEARCH', 'Search');
-define('BOX_SEARCH_ADVANCED_SEARCH', 'Advanced Search');
 
 // specials box text in sideboxes/specials.php
 define('BOX_HEADING_SPECIALS', 'Specials');
