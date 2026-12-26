@@ -14,8 +14,9 @@ $breadcrumb->add( NAVBAR_TITLE );
 $gBitSmarty->assign( 'metaNoIndex', 1 );
 
 $find = BitBase::getParameter( $_GET, 'find', '' );
-// drop bytes that are not UTF-8 or that the database refuses
-$find = is_string( $find ) ? trim( str_replace( "\0", '', mb_scrub( mb_substr( $find, 0, BIT_CONTENT_MAX_TITLE_LEN, 'UTF-8' ), 'UTF-8' ) ) ) : '';
+// setup_inc.php HTML-encodes $_GET, titles are stored plain. Also drop bytes that are not UTF-8 or that the database refuses
+$find = is_string( $find ) ? trim( str_replace( "\0", '', mb_scrub( mb_substr( htmlspecialchars_decode( $find, ENT_NOQUOTES ), 0, BIT_CONTENT_MAX_TITLE_LEN, 'UTF-8' ), 'UTF-8' ) ) ) : '';
+$_GET['find'] = $find; // the page links are built from it
 $gBitSmarty->assign( 'searchFind', $find );
 
 if( $find !== '' ) {

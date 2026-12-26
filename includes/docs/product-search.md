@@ -22,6 +22,7 @@ page is refused before any query.
 - `find`: every word must be in the title, in any order, any case. `%` and
   `_` are literal. The older `search` key (name, description, model) is
   separate and unchanged.
+- `type_id_list`: array of `products_type` ids to limit the list to.
 - `include_own`: public products plus the current user's own.
 - `skip_thumb_refresh`: show the thumbnail that exists. Without it a list
   builds missing thumbnails while it loads, up to a second per row.

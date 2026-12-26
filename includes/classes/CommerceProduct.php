@@ -1486,6 +1486,11 @@ If a special exist * 10+9
 			$bindVars = array_merge( $bindVars, $pListHash['content_id_list'] );
 		}
 
+		if( !empty( $pListHash['type_id_list'] ) && is_array( $pListHash['type_id_list'] ) ) {
+			$whereSql .= " AND p.`products_type` IN ( ".implode( ',', array_fill( 0, count( $pListHash['type_id_list'] ), '?' ) )." ) ";
+			$bindVars = array_merge( $bindVars, array_map( 'intval', array_values( $pListHash['type_id_list'] ) ) );
+		}
+
 		if( !empty( $pListHash['freshness'] ) ) {
 			if ( $pListHash['freshness'] == '1' ) {
 				$whereSql .= " and ".$this->mDb->SQLDate( 'Ym', 'p.`products_date_added`' )." >= ".$this->mDb->SQLDate( 'Ym' );
